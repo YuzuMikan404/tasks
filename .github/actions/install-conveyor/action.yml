@@ -1,5 +1,5 @@
 name: Install Conveyor
-description: Install and cache Conveyor and its linker JDK
+description: Set up JDK, Gradle and Conveyor
 
 inputs:
   version:
@@ -44,7 +44,8 @@ runs:
         VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        jdk=$(sed -n 's#.*/stdlib/jdk/\([0-9]*\)/.*#\1#p' composeApp/conveyor.conf)
+        jdk=$(sed -n 's#.*/stdlib/jdk/\([0-9]*\)/.*#\1#p' desktopApp/conveyor.conf)
+        [ -n "$jdk" ] || { echo "::error::No stdlib JDK found in desktopApp/conveyor.conf"; exit 1; }
         echo "jdk=$jdk" >> "$GITHUB_OUTPUT"
         echo "key=conveyor-linker-jdk-$VERSION-jdk$jdk-$RUNNER_OS-$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
 
