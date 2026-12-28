@@ -2,5 +2,6 @@
 # usage: fetch <file> <url> <sha256>
 set -euo pipefail
 mkdir -p "$(dirname "$1")"
-curl -fsSL --retry 5 --retry-all-errors -o "$1" "$2"
-echo "$3  $1" | sha256sum -c
+curl -fsSL --proto "=https" --proto-redir "=https" --connect-timeout 15 --max-time 600 --retry 5 --retry-all-errors -o "$1.part" "$2"
+echo "$3  $1.part" | sha256sum -c
+mv "$1.part" "$1"
