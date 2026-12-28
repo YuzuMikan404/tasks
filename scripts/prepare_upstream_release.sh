@@ -94,6 +94,17 @@ fi
   echo "base_sha=$base_sha"
 } >> "$GITHUB_OUTPUT"
 
+# Fork-owned deletions. The contents API cannot delete files, so a main
+# that still carries these residue files must not fail candidate
+# preparation: remove them from the working tree before tests and again
+# after restoring fork automation (which would bring them back).
+remove_fork_residue() {
+  git rm -r -f --ignore-unmatch \
+    .github/actions/desktop-jar \
+    .github/actions/setup-fastlane \
+    .github/workflows/dependency_diff.yml
+}
+
 same_upstream_tag=false
 if [ "$latest" = "$current" ] && git merge-base --is-ancestor "$actual_tag_sha" "$base_sha"; then
   same_upstream_tag=true
@@ -145,6 +156,10 @@ else
   fork_head="$base_sha"
   git config user.name "github-actions[bot]"
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  remove_fork_residue
+  if ! git diff --cached --quiet; then
+    git commit -q -m "Remove fork residue files"
+  fi
   env -u GH_TOKEN python3 -m unittest discover -s scripts -p 'test_*.py'
 
   merge_status=0
@@ -199,6 +214,7 @@ else
     .github/actions \
     WINDOWS_FORK.md \
     scripts
+  remove_fork_residue
 
   # README = fork header + current upstream body, so upstream README
   # updates are never frozen by the fork.
@@ -266,11 +282,17 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 if ! git diff --quiet "$base_sha" "$candidate_sha" -- \
     scripts .github/actions .github/workflows .github/dependabot.yml \
-    .gitattributes WINDOWS_FORK.md; then
+    .gitattributes WINDOWS_FORK.md \
+    ':(exclude).github/actions/desktop-jar' \
+    ':(exclude).github/actions/setup-fastlane' \
+    ':(exclude).github/workflows/dependency_diff.yml'; then
   echo "Candidate fork-owned automation differs from the fork head:"
   git diff --name-only "$base_sha" "$candidate_sha" -- \
     scripts .github/actions .github/workflows .github/dependabot.yml \
-    .gitattributes WINDOWS_FORK.md
+    .gitattributes WINDOWS_FORK.md \
+    ':(exclude).github/actions/desktop-jar' \
+    ':(exclude).github/actions/setup-fastlane' \
+    ':(exclude).github/workflows/dependency_diff.yml'
   exit 1
 fi
 workflow_set="$(git ls-files .github/workflows | LC_ALL=C sort)"
