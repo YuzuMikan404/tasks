@@ -1,106 +1,123 @@
-# Windows fork maintenance
+# Desktop fork maintenance
 
 This branch tracks the official numeric `tasks/tasks` release tags. The
-Windows-only customizations are kept as small, guarded patches so the scheduled
-workflow can carry them across future releases.
+desktop customizations are kept as a small, guarded patch so the scheduled
+workflow can carry them across future releases. When something breaks, the
+fork's automation is at fault until proven otherwise; upstream is the
+source of truth.
 
-The independently distributed desktop build unlocks premium features with one
-guarded `IS_GENERIC` flag in `DesktopModule.kt`. This does not create or
-impersonate a Tasks.org Cloud subscription.
+The independently distributed desktop build unlocks premium features
+locally (`GenericSubscriptionProvider`). This does not create or
+impersonate a Tasks.org Cloud subscription; cloud sync still requires a
+real account.
 
-The Windows build checks the fork's latest GitHub Release after the main window
-has opened, downloads the matching MSI and checksum in the background, and only
-offers installation after SHA-256 verification. The fixed MSI `upgradeUuid`
-allows that installer to replace the existing installation. Update checks are
-limited to once per day and do not delay the visible application startup.
+Windows (x64 MSI) and Linux (DEB) builds check this repository's latest
+Release once a day and ask before downloading anything; installation is
+offered only after SHA-256 verification. The checksum is published in
+the same release, so it detects corruption, not a compromised release.
+ZIP, MSIX, tarball, and AppImage installs are never offered another
+channel's installer. The fixed MSI
+`upgradeUuid` lets that installer replace the existing installation.
+macOS and Windows ARM64 have no auto-updatable package and are not
+offered an update. A failed check is also recorded, so it retries at most
+once a day.
 
-The packaged runtime uses the upstream-maintained explicit JDK module list
-instead of bundling every JDK module. Both the MSI and the running window use
-the Tasks.org icon from `graphics/icon.ico` and the Compose resources.
+## Automatic official releases
+
+`.github/workflows/upstream-auto-release.yml` checks the official
+`tasks/tasks` release tags once a day (12:17 JST). A lightweight Ubuntu
+job exits before starting platform build runners when the published
+release already matches the exact asset manifest
+(`scripts/release_manifest.sh`).
+
+For a new numeric release tag, the workflow merges that official tag,
+restores fork-owned automation (the two release workflows,
+`setup-project-jdk`, `install-conveyor`, `desktop JAR`, `scripts/fetch`),
+removes upstream-only workflows, splices the fork README header onto the
+current upstream README, then rebuilds the desktop changes from the small
+reviewed delta in `scripts/windows-fork.patch` plus fork-only files
+(`GenericSubscriptionProvider`, `WindowsAutoUpdater`). `.gitignore` rules
+are unioned. It verifies patch markers, runs the Python tests on the
+candidate tree, and runs `:desktopApp:desktopTest` without the write
+token in the environment.
+
+The candidate must satisfy invariants before it is pushed to
+`automation/upstream-<version>` with a lease: it contains the upstream
+tag, the version marker matches, no `composeApp/` residue remains, and
+its diff against upstream stays inside the fork allowlist. Unknown merge
+conflicts, missing managed paths (module renames, deleted files), and
+JDK disagreement between `gradle/libs.versions.toml` and
+`desktopApp/conveyor.conf` all fail by name.
+
+Each build runner checks out the exact candidate SHA. A shared SQLite
+native build and desktop JAR build are reused across platform packages.
+Conveyor builds Windows MSIX and ZIP packages for x64 and ARM64, Linux
+DEB and tar.gz packages for x86_64 and ARM64, and the Windows MSI is
+built with Gradle. Linux tarballs are also used to build x86_64 and
+aarch64 AppImages with zsync update metadata. macOS packages are only
+built by the manual workflow and are not notarized.
+
+Publishing is a state machine (`scripts/promote_windows_release.sh`):
+draft release with the exact manifest assets, read-back digest
+verification, compare-and-swap promotion of `main`, then publishing and
+a final read-back. Drafts are located through the release list and
+addressed by ID (the tags endpoint cannot see drafts). Re-running after
+a failure completes the same release; a stale draft from an older
+candidate is deleted and recreated, and a published release with
+different assets is never overwritten.
+
+All three workflows in this repository are fork-owned. `GITHUB_TOKEN`
+cannot create or update workflow files, so upstream workflow changes
+(including `check.yml`) are ported by hand; taking them automatically
+would make candidate push and main promotion fail at the API.
+
+If the version marker advanced but the release is missing, draft, or
+asset-incomplete, the scheduled workflow rebuilds instead of treating it
+as complete. A successful release closes the failure issue.
+
+## Failure handling and the 60-day rule
+
+GitHub disables scheduled workflows after 60 days without repository
+activity. `scripts/keepalive.sh` records a dated heartbeat commit when
+`main` has not moved in 45 days, including while updates are failing, so
+the daily check cannot silently stop. Failures update a single labelled
+issue (`upstream-update-failure`), assigned to the repository owner, with
+a comment only when the failing version changes.
+
+Runbook:
+- Failure issue open: read the linked run; the prepare job names the
+  exact conflict, missing path, or invariant that failed.
+- Schedule disabled anyway: re-enable the workflow in the Actions tab,
+  then dispatch it manually once.
+- Partial release: re-dispatch the workflow; publishing resumes from the
+  draft/asset state it finds. Do not delete assets by hand.
+- Bad release published: publish a corrected build under the next
+  upstream version; do not replace assets in place (auto-update checksums
+  and App Installer manifests assume immutability).
+- Secrets: `CONVEYOR_SIGNING_KEY` is the persistent Conveyor root key
+  (MSIX/App Installer update identity); losing or rotating it breaks
+  MSIX update continuity, so keep an offline backup. `POSTHOG_KEY` is
+  embedded in distributed builds.
 
 ## Manual development update
 
-Start from a clean working tree and run:
+Start from a clean `main` and run:
 
 ```powershell
 .\scripts\update-upstream.ps1
 ```
 
-To also create a Windows installer after updating:
+This uses the same tag-merge, patch-reapply, verification, and test path
+as the automatic release and leaves the result on a
+`manual/upstream-candidate` branch. It requires Git Bash and `gh`.
+MSI packaging needs SQLite natives; dispatch the manual
+"Desktop build and release" workflow instead of building locally. That
+workflow also builds the macOS ZIP packages.
 
-```powershell
-.\scripts\update-upstream.ps1 -BuildInstaller
-```
+## Adding fork changes
 
-If an upstream change conflicts with the Windows patch, Git stops without
-discarding work. Resolve the conflict and run `git rebase --continue`, or return
-to the previous version with `git rebase --abort`.
-
-This manual command rebases onto the latest upstream `main` for development and
-may include unreleased changes. Official Windows releases use the numeric-tag
-automation below.
-
-The MSI is generated under `composeApp\build\compose\binaries\main\msi`.
-
-## Automatic official releases
-
-`.github/workflows/upstream-auto-release.yml` checks the official
-`tasks/tasks` release tags once per day. A lightweight Ubuntu job exits before
-starting platform build runners when no desktop package needs to be built.
-
-For a new numeric release tag, the workflow merges that official tag and uses
-upstream's version whenever both sides changed the same lines. It restores the
-fork's release workflows and `README.md`, then rebuilds the desktop-specific
-changes from the small reviewed delta in `scripts/windows-fork.patch` and
-fork-only files. `.gitignore` rules are unioned. It then verifies the premium
-unlock, OAuth, updater, and icon patches and runs the desktop tests. The
-candidate is pushed to an isolated `automation/upstream-<version>` branch, not
-to `main`. `.gitattributes` keeps the patch file's line endings as LF so Windows
-checkouts can replay it reliably.
-
-Each build runner checks out that exact candidate SHA. The Ubuntu prepare job
-runs the desktop test suite once; Windows verifies the fork patches and builds
-the MSI. A shared SQLite-native build and desktop-JAR build are reused across
-the platform packages. Conveyor builds Windows MSIX and ZIP packages for x64
-and ARM64 (the ZIPs include the upstream Windows executables), Linux DEB and
-tar.gz packages for x86_64 and ARM64, and unnotarized macOS ZIP packages for
-Intel and Apple Silicon. Windows App Installer manifests
-point to the fork's latest GitHub Release so MSIX installations can update
-automatically. The Linux tarballs are also used to build x86_64 and aarch64
-AppImages with zsync update metadata. These follow the upstream desktop release
-targets.
-
-The publish job verifies every required package and SHA-256 checksum before
-promoting the candidate to `main` with a compare-and-swap push. If `main` changed
-during the builds, promotion is rejected instead of overwriting newer work.
-Only after all artifacts pass validation does the GitHub Release receive the
-Windows MSI/MSIX/ZIP packages, App Installer manifests, Linux DEB/tar.gz/AppImage
-packages, macOS ZIP packages, and their checksums; then the temporary candidate
-branch is removed. macOS packages are not notarized.
-
-Build workflows read the required JDK version from
-`gradle/libs.versions.toml`, so CI, manual builds, and releases follow the
-project's declared toolchain instead of a fork-maintained fixed version. The
-automatic updater resolves the latest upstream tag first and selects that
-tag's JDK before running candidate tests (JDK 25 for Tasks.org 15.13).
-
-`scripts/resolve_upstream_conflicts.py` owns an explicit list of shared files.
-For every release it replaces those files with the new upstream versions first,
-then applies `scripts/windows-fork.patch` with Git's three-way patch support.
-This makes upstream the source of truth instead of retaining an old fork side of
-a conflict hunk. Structural conflicts that Git cannot resolve, a patch that no
-longer applies cleanly, missing patch markers, or failing tests stop before
-`main` is pushed and open an issue for manual review.
-
-If the version marker was advanced but any required platform package is missing
-from the GitHub Release, the scheduled workflow retries the missing release
-instead of treating it as complete. A successful release closes earlier
-upstream-update issues automatically.
-
-When a fork patch starts modifying another upstream-owned file, add that file
-to the workflow allowlist only after adding a fail-safe marker check or test for
-the behavior. Fork-only implementation should remain in separate files when
-possible.
-
-Upstream workflow files are never imported; the fork's workflow builds and
-publishes Windows, Linux, and macOS desktop packages.
+When a fork patch starts modifying another upstream-owned file, add that
+file to `MANAGED_PATHS` and the patch only after adding a marker check or
+test for the behavior. Fork-only implementation should remain in separate
+files when possible. `.gitattributes` keeps the patch file's line endings
+as LF so Windows checkouts can replay it reliably.
