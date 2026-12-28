@@ -1,51 +1,62 @@
 #!/usr/bin/env python3
-"""Reapply the small Windows-fork patch on top of an upstream release."""
+"""Reapply the small desktop-fork patch on top of an upstream release.
+
+The fork delta is deliberately tiny and explicit. Every managed path must
+exist in the upstream tree before anything is checked out: if upstream
+renames a module or deletes a managed file again, this fails naming the
+missing paths instead of dying inside a bulk ``git checkout`` pathspec
+error (the 15.14-15.16 outage) or silently dropping a fork feature.
+"""
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
 
 MANAGED_PATHS = (
-    "composeApp/build.gradle.kts",
-    "composeApp/src/desktopMain/kotlin/main.kt",
-    "composeApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt",
-    "composeApp/src/desktopMain/kotlin/org/tasks/auth/DesktopOAuthFlow.kt",
-    "composeApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt",
+    "desktopApp/build.gradle.kts",
+    "desktopApp/src/desktopMain/kotlin/main.kt",
+    "desktopApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt",
+    "desktopApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt",
 )
 
 PATCH_MARKERS = {
-    "composeApp/build.gradle.kts": (
+    "desktopApp/build.gradle.kts": (
         'iconFile.set(project.file("../graphics/icon.ico"))',
+        'upgradeUuid = "8f7f9a7e-4f73-4cb6-9f3d-37c2b3952f39"',
     ),
-    "composeApp/src/desktopMain/kotlin/main.kt": (
-        "if (signalExistingInstance()) return",
+    "desktopApp/src/desktopMain/kotlin/main.kt": (
+        "LockResult.HELD_BY_OTHER",
         "icon = painterResource(Res.drawable.ic_round_icon)",
-        "prepareDesktopUpdate(dataDir, platform())",
+        "checkDesktopUpdate(dataDir, platform())",
         "JOptionPane.YES_OPTION",
     ),
-    "composeApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt": (
+    "desktopApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt": (
         "PostHog initialization failed",
+        "Failed to close PostHog",
     ),
-    "composeApp/src/desktopMain/kotlin/org/tasks/auth/DesktopOAuthFlow.kt": (
-        "createLoopbackServerOrNull",
-        "runOnReadyOrNull",
-    ),
-    "composeApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt": (
-        "private const val IS_GENERIC = true",
-        'sku = "desktop_generic"',
+    "desktopApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt": (
+        "single<SubscriptionProvider> { GenericSubscriptionProvider() }",
     ),
 }
 
 PATCH_FILE = Path(__file__).with_name("windows-fork.patch")
-PATCH_MAIN_PATH = "composeApp/src/desktopMain/kotlin/main.kt"
+PATCH_MAIN_PATH = "desktopApp/src/desktopMain/kotlin/main.kt"
 APPIMAGE_APPRUN_PATH = ".github/actions/appimage/AppRun"
-SQLITE_NATIVES_SCRIPT_PATH = "composeApp/build-sqlite-natives.sh"
-SQLITE_ARM64_CHECK = (
+SQLITE_NATIVES_SCRIPT_PATH = "desktopApp/build-sqlite-natives.sh"
+# The Windows ARM64 `file` output spells the architecture both ways across
+# versions; the check must accept both. Upstream fixed this in 15.16 with an
+# ERE pattern, so accept any aarch64-windows check line naming both spellings
+# and only rewrite the old single-spelling form.
+SQLITE_ARM64_LINE = re.compile(
+    r"^.*aarch64-windows-gnu.*windows_arm64.*sqliteJni\.dll.*$", re.MULTILINE
+)
+SQLITE_ARM64_CHECK_OLD = (
     'build aarch64-windows-gnu windows windows_arm64 sqliteJni.dll '
     '"PE32+ executable (DLL).*Aarch64"'
 )
@@ -65,7 +76,7 @@ def patch_paths(text: str) -> set[str]:
             raise ValueError(f"malformed patch header: {line}")
         left_path = left.removeprefix("a/")
         if left_path != right:
-            raise ValueError(f"renames are not supported in Windows fork patch: {line}")
+            raise ValueError(f"renames are not supported in desktop fork patch: {line}")
         paths.add(left_path)
     return paths
 
@@ -82,7 +93,7 @@ def validate_patch(patch_file: Path = PATCH_FILE) -> None:
             details.append(f"missing paths: {', '.join(missing)}")
         if extra:
             details.append(f"unexpected paths: {', '.join(extra)}")
-        raise ValueError("Windows fork patch path mismatch (" + "; ".join(details) + ")")
+        raise ValueError("Desktop fork patch path mismatch (" + "; ".join(details) + ")")
 
 
 def run_git(*args: str) -> None:
@@ -98,6 +109,46 @@ def git_output(*args: str) -> str:
         encoding="utf-8",
     )
     return result.stdout
+
+
+def require_upstream_paths(upstream_ref: str) -> None:
+    """Fail by name if upstream renamed/deleted anything the fork patches."""
+    tree = set(git_output("ls-tree", "-r", "--name-only", upstream_ref).splitlines())
+    required = (*MANAGED_PATHS, SQLITE_NATIVES_SCRIPT_PATH, "settings.gradle.kts")
+    missing = [path for path in required if path not in tree]
+    if missing:
+        raise ValueError(
+            "Upstream tree is missing fork-managed paths (module renamed or "
+            "file deleted upstream; update MANAGED_PATHS and the patch): "
+            + ", ".join(missing)
+        )
+    settings = git_output("show", f"{upstream_ref}:settings.gradle.kts")
+    if 'include(":desktopApp")' not in settings:
+        raise ValueError(
+            "Upstream settings.gradle.kts no longer includes :desktopApp; "
+            "the desktop module was renamed again."
+        )
+
+
+def remove_stale_module(upstream_ref: str) -> None:
+    """Drop the pre-15.14 composeApp tree from the candidate.
+
+    Upstream deleted that module; fork-modified files under it survive the
+    merge as modify/delete conflicts and would silently leave the build.
+    Their replacements live under desktopApp (managed patch + fork-only
+    files). If upstream ever ships composeApp again, fail instead of
+    deleting upstream code.
+    """
+    upstream_tree = git_output("ls-tree", "-r", "--name-only", upstream_ref)
+    if any(path.startswith("composeApp/") for path in upstream_tree.splitlines()):
+        raise ValueError(
+            "Upstream ships composeApp again; refusing to delete it. "
+            "Re-adjudicate the desktop module layout."
+        )
+    stale = sorted(set(git_output("ls-files", "--", "composeApp").splitlines()))
+    if stale:
+        print("Removing stale composeApp files: " + ", ".join(stale))
+        run_git("rm", "-r", "-f", "--ignore-unmatch", "--", "composeApp")
 
 
 def merge_ignore_rules(fork_content: str, upstream_content: str) -> str:
@@ -136,15 +187,22 @@ def resolve_appimage_apprun_conflict() -> None:
 def fix_sqlite_arm64_check() -> None:
     path = Path(SQLITE_NATIVES_SCRIPT_PATH)
     text = path.read_text(encoding="utf-8")
-    old_count = text.count(SQLITE_ARM64_CHECK)
-    if old_count > 1:
-        raise ValueError("Unexpected duplicate ARM64 check in SQLite native build script.")
-    if old_count == 1:
-        text = text.replace(SQLITE_ARM64_CHECK, SQLITE_ARM64_CHECK_FIXED)
-        path.write_text(text, encoding="utf-8", newline="\n")
-        run_git("add", "--", SQLITE_NATIVES_SCRIPT_PATH)
-    elif SQLITE_ARM64_CHECK_FIXED not in text:
-        raise ValueError("Unrecognized ARM64 check in SQLite native build script.")
+    lines = SQLITE_ARM64_LINE.findall(text)
+    if len(lines) != 1:
+        raise ValueError(
+            f"Expected exactly one Windows ARM64 SQLite check, found {len(lines)}."
+        )
+    line = lines[0]
+    if "Aarch64" in line and "ARM64" in line:
+        return  # Upstream already accepts both spellings; nothing to rewrite.
+    if SQLITE_ARM64_CHECK_OLD not in text:
+        raise ValueError(f"Unrecognized ARM64 check in SQLite native build script: {line}")
+    path.write_text(
+        text.replace(SQLITE_ARM64_CHECK_OLD, SQLITE_ARM64_CHECK_FIXED),
+        encoding="utf-8",
+        newline="\n",
+    )
+    run_git("add", "--", SQLITE_NATIVES_SCRIPT_PATH)
 
 
 def resolve_patch_main_conflict() -> None:
@@ -193,11 +251,13 @@ def apply_windows_fork_patch() -> None:
 
 def reapply(upstream_ref: str) -> None:
     validate_patch()
+    require_upstream_paths(upstream_ref)
     resolve_appimage_apprun_conflict()
     resolve_gitignore_conflict()
     run_git("checkout", upstream_ref, "--", *MANAGED_PATHS)
     apply_windows_fork_patch()
     fix_sqlite_arm64_check()
+    remove_stale_module(upstream_ref)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -208,10 +268,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         reapply(args.upstream_ref)
     except (OSError, UnicodeError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"Could not reapply Windows fork patch: {error}", file=sys.stderr)
+        print(f"Could not reapply desktop fork patch: {error}", file=sys.stderr)
         return 1
 
-    print(f"Reapplied Windows fork patch on {args.upstream_ref}.")
+    print(f"Reapplied desktop fork patch on {args.upstream_ref}.")
     return 0
 
 
