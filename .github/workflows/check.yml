@@ -7,19 +7,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
 
-      - uses: ./.github/actions/setup-project-jdk
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - uses: ./.github/actions/setup-gradle
 
       - name: Lint checks
         run: bundle exec fastlane lint
@@ -33,20 +37,29 @@ jobs:
 
   jvmTest:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - name: checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup-project-jdk
+      - uses: ./.github/actions/setup-gradle
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Read Robolectric version
+        id: robolectric
+        run: echo "version=$(grep -oP 'org\.robolectric:robolectric", version = "\K[^"]+' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ steps.robolectric.outputs.version }}-${{ hashFiles('**/robolectric.properties') }}
 
       - name: Install Compose test dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libx11-6
 
       - name: Run JVM tests
-        run: ./gradlew -Pcoverage app:createGoogleplayDebugUnitTestCoverageReport app:createGenericDebugUnitTestCoverageReport jvmTest composeApp:desktopTest
+        run: ./gradlew -Pcoverage app:createGoogleplayDebugUnitTestCoverageReport app:createGenericDebugUnitTestCoverageReport jvmTest kmp:testDebugUnitTest googleplay:createDebugUnitTestCoverageReport desktopApp:desktopTest
 
       - name: Upload test reports
         uses: actions/upload-artifact@v7
@@ -57,22 +70,61 @@ jobs:
             app/build/reports/**
             data/build/reports/**
             kmp/build/reports/**
-            composeApp/build/reports/**
+            googleplay/build/reports/**
+            desktopApp/build/reports/**
+
+  iosTest:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+
+      - name: Boot a simulator
+        run: xcrun simctl boot "$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone [0-9]+$"))] | last | .udid')"
+
+      - name: Build for iOS and run simulator tests
+        run: ./gradlew :kmp:compileKotlinIosArm64 :data:iosSimulatorArm64Test :kmp:iosSimulatorArm64Test
+
+      - name: Upload test reports
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-reports-ios
+          path: |
+            data/build/reports/**
+            kmp/build/reports/**
 
   instrumentedTest:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       matrix:
         flavor: [Googleplay, Generic]
         api-level: [29]
     steps:
-      - name: checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup-project-jdk
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - uses: ./.github/actions/setup-gradle
 
       - name: Enable KVM
         run: |
