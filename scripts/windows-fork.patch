@@ -1,8 +1,8 @@
-diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
-index ed5b62ec71..f0d435d881 100644
---- a/composeApp/build.gradle.kts
-+++ b/composeApp/build.gradle.kts
-@@ -184,6 +184,11 @@ compose.desktop {
+diff --git a/desktopApp/build.gradle.kts b/desktopApp/build.gradle.kts
+index 75ec5c9d1..cfc7babcc 100644
+--- a/desktopApp/build.gradle.kts
++++ b/desktopApp/build.gradle.kts
+@@ -106,6 +106,11 @@ compose.desktop {
                  "jdk.unsupported",
                  "jdk.zipfs",
              )
@@ -14,111 +14,199 @@ index ed5b62ec71..f0d435d881 100644
          }
      }
  }
-diff --git a/composeApp/src/desktopMain/kotlin/main.kt b/composeApp/src/desktopMain/kotlin/main.kt
-index d926423e05..b72cb84c0b 100644
---- a/composeApp/src/desktopMain/kotlin/main.kt
-+++ b/composeApp/src/desktopMain/kotlin/main.kt
-@@ -15,6 +15,7 @@ import androidx.compose.ui.window.rememberWindowState
+diff --git a/desktopApp/src/desktopMain/kotlin/main.kt b/desktopApp/src/desktopMain/kotlin/main.kt
+index c1eb9c9f2..f448723c2 100644
+--- a/desktopApp/src/desktopMain/kotlin/main.kt
++++ b/desktopApp/src/desktopMain/kotlin/main.kt
+@@ -20,6 +20,7 @@ import androidx.compose.ui.window.rememberWindowState
  import co.touchlab.kermit.Logger
  import co.touchlab.kermit.Severity
  import co.touchlab.kermit.platformLogWriter
 +import org.jetbrains.compose.resources.painterResource
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.FlowPreview
- import kotlinx.coroutines.flow.debounce
-@@ -58,9 +59,14 @@ import org.tasks.sync.microsoft.MicrosoftClientProvider
+@@ -72,7 +73,12 @@ import org.tasks.sync.microsoft.MicrosoftClientProvider
  import org.tasks.di.commonModule
  import org.tasks.di.dataDir
  import org.tasks.di.logDir
-+import org.tasks.di.Platform
 +import org.tasks.di.platform
  import org.tasks.di.platformModule
- import org.tasks.logging.FileLogWriter
- import org.tasks.logging.logStartup
 +import org.tasks.update.DesktopUpdate
 +import org.tasks.update.launchDesktopUpdate
-+import org.tasks.update.prepareDesktopUpdate
++import org.tasks.update.checkDesktopUpdate
++import org.tasks.update.downloadDesktopUpdate
+ import org.tasks.logging.FileLogWriter
+ import org.tasks.logging.logStartup
  import java.awt.Desktop
- import java.awt.Dimension
- import java.awt.desktop.QuitStrategy
-@@ -73,7 +79,10 @@ import java.net.InetAddress
+@@ -88,6 +94,9 @@ import java.net.InetAddress
  import java.net.ServerSocket
  import java.net.Socket
  import java.nio.channels.FileChannel
 +import javax.swing.JOptionPane
- import org.tasks.extensions.openInBrowser
 +import tasks.kmp.generated.resources.Res
 +import tasks.kmp.generated.resources.ic_round_icon
+ import org.tasks.extensions.openInBrowser
  import org.tasks.extensions.step
  
- private const val TAG = "main"
-@@ -84,11 +93,20 @@ private var lockChannel: FileChannel? = null
+@@ -97,38 +106,69 @@ private val portFile = File(dataDir, ".ipc_port")
+ private val lockFile = File(dataDir, ".lock")
+ private var lockChannel: FileChannel? = null
  private var ipcServer: ServerSocket? = null
++private var ownIpcPort: Int? = null
  
- private fun acquireLock(): Boolean {
+-private fun acquireLock(): Boolean {
++private enum class LockResult { ACQUIRED, HELD_BY_OTHER, IO_ERROR }
++
++/**
++ * tryLock() returning null means a live process holds the lock; there is
++ * no "stale lock" state. Only an I/O error may fall through to starting
++ * without the lock, because then no other instance is proven to exist.
++ */
++private fun acquireLock(): LockResult {
 +    var channel: FileChannel? = null
      return try {
          lockFile.parentFile?.mkdirs()
 -        lockChannel = RandomAccessFile(lockFile, "rw").channel
 -        lockChannel?.tryLock() != null
 +        channel = RandomAccessFile(lockFile, "rw").channel
-+        val lock = channel.tryLock()
-+        if (lock != null) {
++        if (channel.tryLock() != null) {
 +            lockChannel = channel
-+            true
++            LockResult.ACQUIRED
 +        } else {
 +            channel.close()
-+            false
++            LockResult.HELD_BY_OTHER
 +        }
      } catch (e: Exception) {
 +        channel?.close()
          Logger.e(e) { "Failed to acquire lock" }
-         false
+-        false
++        LockResult.IO_ERROR
      }
-@@ -137,11 +155,13 @@ private const val SHUTDOWN_SAVE_TIMEOUT_MS = 10_000L
+ }
  
+ private fun signalExistingInstance(): Boolean {
+-    return try {
+-        val port = portFile.readText().trim().toInt()
+-        Socket(InetAddress.getLoopbackAddress(), port).use { it.getOutputStream().write(1) }
+-        true
+-    } catch (e: Exception) {
+-        Logger.e(e) { "Failed to signal existing instance" }
+-        false
++    // The holder may not have published its port yet; retry briefly and
++    // require an acknowledgement byte before trusting the signal.
++    repeat(20) {
++        try {
++            val port = portFile.readText().trim().toInt()
++            Socket(InetAddress.getLoopbackAddress(), port).use { socket ->
++                socket.soTimeout = 1_000
++                socket.getOutputStream().write(1)
++                socket.getOutputStream().flush()
++                if (socket.getInputStream().read() == 2) {
++                    return true
++                }
++            }
++        } catch (e: Exception) {
++            Logger.w(e) { "Failed to signal existing instance" }
++        }
++        Thread.sleep(250)
+     }
++    return false
+ }
+ 
+ private fun startIpcServer() {
+     val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+     ipcServer = server
++    ownIpcPort = server.localPort
+     portFile.writeText(server.localPort.toString())
+-    portFile.deleteOnExit()
+     val thread = Thread({
+         while (true) {
+             try {
+-                server.accept().use { it.getInputStream().read() }
++                server.accept().use { socket ->
++                    socket.getInputStream().read()
++                    socket.getOutputStream().write(2)
++                    socket.getOutputStream().flush()
++                }
+                 requestForeground()
+             } catch (e: Exception) {
+                 if (!server.isClosed) {
+@@ -153,11 +193,23 @@ private const val SHUTDOWN_SAVE_TIMEOUT_MS = 10_000L
  @OptIn(FlowPreview::class)
  fun main() {
+     System.setProperty("apple.awt.application.appearance", "system")
 -    if (!acquireLock()) {
 -        signalExistingInstance()
 -        return
-+    val gotLock = acquireLock()
-+    if (!gotLock) {
-+        if (signalExistingInstance()) return
-+        Logger.w { "Lock failed, but no existing instance was found. Continuing startup." }
-+    } else {
-+        startIpcServer()
++    when (acquireLock()) {
++        LockResult.ACQUIRED -> startIpcServer()
++        LockResult.HELD_BY_OTHER -> {
++            // A live instance owns this data directory. Signal it and exit
++            // even if signalling fails: two processes on one database is
++            // worse than a missed foreground request.
++            signalExistingInstance()
++            return
++        }
++        LockResult.IO_ERROR -> {
++            // If another instance answers, it owns the data directory.
++            if (signalExistingInstance()) return
++            // Continue without IPC: publishing our port would overwrite a
++            // possibly-live instance's port file.
++            Logger.w { "Lock could not be taken due to an I/O error. Continuing without IPC." }
++        }
      }
 -    startIpcServer()
-     org.tasks.caldav.CaldavSynchronizer.registerFactories()
+     org.tasks.caldav.CaldavClient.registerFactories()
      Logger.setMinSeverity(if (TasksBuildConfig.DEBUG) Severity.Verbose else Severity.Debug)
      val fileLogWriter = FileLogWriter(logDir)
-@@ -159,7 +179,11 @@ fun main() {
+@@ -176,7 +228,13 @@ fun main() {
      val koin = KoinPlatform.getKoin()
+     val versionCode = koin.get<PlatformConfiguration>().versionCode
      runBlocking {
-         val versionCode = koin.get<PlatformConfiguration>().versionCode
 -        koin.get<AppPreferences>().recordInstallIfNeeded(versionCode)
-+        runCatching {
++        try {
 +            koin.get<AppPreferences>().recordInstallIfNeeded(versionCode)
-+        }.onFailure { e ->
++        } catch (e: CancellationException) {
++            throw e
++        } catch (e: Exception) {
 +            Logger.w(e) { "Failed to record install metadata" }
 +        }
-         koin.get<Upgrader>().upgrade(versionCode)
          koin.get<TasksPreferences>()
              .get(TasksPreferences.languageTag, "")
-@@ -226,6 +250,7 @@ fun main() {
+             .takeIf { it.isNotBlank() }
+@@ -245,9 +303,15 @@ fun main() {
+         step(TAG, "close reporting") { (koin.get<Reporting>() as? PostHogReporting)?.close() }
+         step(TAG, "release the single instance lock") {
+             ipcServer?.close()
+-            portFile.delete()
++            // Delete only files this process owns.
++            if (ownIpcPort != null &&
++                runCatching { portFile.readText().trim().toInt() }.getOrNull() == ownIpcPort
++            ) {
++                portFile.delete()
++            }
++            // Never delete the lock file: closing releases the lock, and
++            // deleting races a successor that already acquired it.
+             lockChannel?.close()
+-            lockFile.delete()
+         }
+         Logger.i(tag = TAG) { "Shutdown complete" }
+     })
+@@ -258,6 +322,7 @@ fun main() {
          val taskRequests = koinInject<TaskRequests>()
          val shutdownScope = rememberCoroutineScope()
          var closing by remember { mutableStateOf(false) }
 +        var pendingUpdate by remember { mutableStateOf<DesktopUpdate?>(null) }
+         val searchShortcuts = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
          val windowState = rememberWindowState(size = DpSize(DEFAULT_WIDTH, DEFAULT_HEIGHT))
          var windowReady by remember { mutableStateOf(false) }
-         // Restore saved window size and position before showing the window
-@@ -296,11 +321,20 @@ fun main() {
+@@ -329,11 +394,21 @@ fun main() {
                              taskRequests.acceptOpenRequests(true)
                              return@launch
                          }
 +                        pendingUpdate?.let { update ->
++                            pendingUpdate = null
 +                            if (!launchDesktopUpdate(update)) {
 +                                closing = false
 +                                setQuitting(false)
@@ -130,25 +218,27 @@ index d926423e05..b72cb84c0b 100644
                      }
                  }
              },
-             title = "Tasks",
+             title = "Tasks.org",
 +            icon = painterResource(Res.drawable.ic_round_icon),
              state = windowState,
              // Hidden the moment the user asks to quit. The flush above has already read what the
              // open editor was holding and there is no second one, so anything typed after it would
-@@ -317,6 +351,20 @@ fun main() {
+@@ -369,6 +444,22 @@ fun main() {
              val notifier = koinInject<DesktopNotifier>()
              val refreshBroadcaster = koinInject<ComposeRefreshBroadcaster>()
              val lifecycleScope = rememberCoroutineScope()
 +            LaunchedEffect(Unit) {
-+                val update = prepareDesktopUpdate(dataDir, platform()) ?: return@LaunchedEffect
++                // Check first, download only after the user agrees.
++                val available = checkDesktopUpdate(dataDir, platform()) ?: return@LaunchedEffect
 +                val install = JOptionPane.showConfirmDialog(
 +                    window,
-+                    "Tasks.org ${update.version} のアップデートがあります。今すぐインストールしますか？",
++                    "Tasks.org ${available.version} のアップデートがあります。今すぐインストールしますか？",
 +                    "Tasks.org アップデート",
 +                    JOptionPane.YES_NO_OPTION,
 +                    JOptionPane.INFORMATION_MESSAGE,
 +                )
 +                if (install == JOptionPane.YES_OPTION) {
++                    val update = downloadDesktopUpdate(available) ?: return@LaunchedEffect
 +                    pendingUpdate = update
 +                    window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
 +                }
@@ -156,124 +246,95 @@ index d926423e05..b72cb84c0b 100644
              LaunchedEffect(Unit) {
                  Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
                      reporting.reportException(throwable, fatal = true)
-diff --git a/composeApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt b/composeApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt
-index 57edec9dff..df40503895 100644
---- a/composeApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt
-+++ b/composeApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt
-@@ -17,12 +17,17 @@ class PostHogReporting(
+diff --git a/desktopApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt b/desktopApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt
+index c27fae8f1..c6ce3c805 100644
+--- a/desktopApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt
++++ b/desktopApp/src/desktopMain/kotlin/org/tasks/analytics/PostHogReporting.kt
+@@ -20,13 +20,25 @@ class PostHogReporting(
      private val logger = Logger.withTag("PostHogReporting")
+     private val exceptionThrottle = ExceptionThrottle()
  
-     private val collectStatistics: Boolean =
--        kotlinx.coroutines.runBlocking {
--            tasksPreferences.get(TasksPreferences.collectStatistics, true)
-+        runCatching {
-+            kotlinx.coroutines.runBlocking {
-+                tasksPreferences.get(TasksPreferences.collectStatistics, true)
+-    private val enabled: Boolean = apiKey.isNotBlank() && runBlocking {
+-        val prefs = tasksPreferences.snapshot()
+-        if (!prefs.get(TasksPreferences.collectStatistics, true)) {
+-            return@runBlocking false
++    // Fork: analytics must never take the app down with it. Catch
++    // Throwable (except cancellation): SDK linkage errors are Errors,
++    // not Exceptions, and would otherwise crash startup.
++    private var initStarted = false
++    private val enabled: Boolean = apiKey.isNotBlank() && try {
++        runBlocking {
++            val prefs = tasksPreferences.snapshot()
++            if (!prefs.get(TasksPreferences.collectStatistics, true)) {
++                return@runBlocking false
 +            }
-+        }.getOrElse {
-+            logger.w(it) { "Failed to read analytics preference" }
-+            false
-         }
- 
--    private val enabled: Boolean = (apiKey.isNotBlank() && collectStatistics).also { enabled ->
--        if (enabled) {
-+    private val enabled: Boolean =
-+        apiKey.isNotBlank() && collectStatistics && runCatching {
-             val config = PostHogConfig(
-                 apiKey = apiKey,
-                 host = "https://us.i.posthog.com",
-@@ -52,8 +57,11 @@ class PostHogReporting(
-                 PostHog.register("\$locale", "$language-$country")
-             }
-             PostHog.register("\$timezone", TimeZone.getDefault().id)
++            initStarted = true
++            setup(apiKey, dataDir, anonymousId())
 +            true
-+        }.getOrElse { e ->
-+            logger.w(e) { "PostHog initialization failed" }
-+            false
          }
--    }
+-        setup(apiKey, dataDir, anonymousId())
+-        true
++    } catch (e: CancellationException) {
++        throw e
++    } catch (e: Throwable) {
++        logger.w(e) { "PostHog initialization failed" }
++        false
+     }
  
-     override fun logEvent(event: String, vararg params: Pair<String, Any>) {
-         val properties = params.toMap()
-@@ -96,7 +104,8 @@ class PostHogReporting(
+     private suspend fun anonymousId(): UUID {
+@@ -127,14 +139,19 @@ class PostHogReporting(
+         }
+         try {
+             block()
+-        } catch (e: Exception) {
++        } catch (e: Throwable) {
+             logger.e(e) { "Failed to $action" }
+         }
+     }
  
      fun close() {
-         if (enabled) {
+-        if (analyticsEnabled) {
 -            PostHog.close()
-+            runCatching { PostHog.close() }
-+                .onFailure { e -> logger.w(e) { "Failed to close PostHog" } }
++        // Close even after a partially-failed initialization.
++        if (analyticsEnabled || initStarted) {
++            try {
++                PostHog.close()
++            } catch (e: Throwable) {
++                logger.w(e) { "Failed to close PostHog" }
++            }
          }
      }
  }
-diff --git a/composeApp/src/desktopMain/kotlin/org/tasks/auth/DesktopOAuthFlow.kt b/composeApp/src/desktopMain/kotlin/org/tasks/auth/DesktopOAuthFlow.kt
-index dc337ccbfb..8ee35c08df 100644
---- a/composeApp/src/desktopMain/kotlin/org/tasks/auth/DesktopOAuthFlow.kt
-+++ b/composeApp/src/desktopMain/kotlin/org/tasks/auth/DesktopOAuthFlow.kt
-@@ -76,7 +76,8 @@ class DesktopOAuthFlow(
-         loopbackHost: String,
-         onReady: (port: Int) -> OAuthConfig,
-     ): Pair<OAuthConfig, String> = suspendCancellableCoroutine { cont ->
--        val server = HttpServer.create(InetSocketAddress(loopbackHost, 0), 0)
-+        val server = createLoopbackServerOrNull(cont, loopbackHost)
-+            ?: return@suspendCancellableCoroutine
-         val port = server.address.port
-         val config = AtomicReference<OAuthConfig?>(null)
- 
-@@ -134,20 +135,20 @@ class DesktopOAuthFlow(
-             }
-         }
- 
--        server.start()
-+        try {
-+            server.start()
-+        } catch (e: Exception) {
-+            cont.resumeWithException(e)
-+            return@suspendCancellableCoroutine
-+        }
-         Logger.d(TAG) { "Listening on port $port" }
- 
-         cont.invokeOnCancellation {
-             server.stop(0)
-         }
- 
--        try {
--            config.set(onReady(port))
--        } catch (e: Throwable) {
--            server.stop(0)
--            if (cont.isActive) {
--                cont.resumeWithException(e)
--            }
--        }
-+        val readyConfig = runOnReadyOrNull(cont, server) { onReady(port) }
-+            ?: return@suspendCancellableCoroutine
-+        config.set(readyConfig)
+diff --git a/desktopApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt b/desktopApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt
+index 1db2a7ccf..dbb545ae6 100644
+--- a/desktopApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt
++++ b/desktopApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt
+@@ -28,10 +28,9 @@ import org.tasks.auth.SignInHandler
+ import org.tasks.auth.TasksOAuthSignIn
+ import org.tasks.auth.bringAppToForeground
+ import org.tasks.billing.BillingProvider
+-import org.tasks.billing.EntitlementSubscriptionProvider
++import org.tasks.billing.GenericSubscriptionProvider
+ import org.tasks.billing.PurchaseEntitlement
+ import org.tasks.billing.SubscriptionProvider
+-import org.tasks.billing.debugProFlow
+ import org.tasks.caldav.FileStorage
+ import org.tasks.caldav.VtodoCache
+ import org.tasks.compose.DesktopAppPlatform
+@@ -351,14 +350,8 @@ fun platformModule(): Module = module {
+             syncAdapters = { get() },
+         ).also { it.initialize() }
      }
- }
-diff --git a/composeApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt b/composeApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt
-index 0f17b99145..392accb16d 100644
---- a/composeApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt
-+++ b/composeApp/src/desktopMain/kotlin/org/tasks/di/DesktopModule.kt
-@@ -80,6 +80,10 @@ import java.io.File
- internal val appName: String =
-     if (JvmBuildConfig.DEBUG) "Tasks.org.debug" else "Tasks.org"
- 
-+// This independently distributed desktop fork unlocks premium features without
-+// creating or impersonating a Tasks.org Cloud subscription.
-+private const val IS_GENERIC = true
-+
- internal enum class Platform { MAC, WINDOWS, LINUX }
- 
- internal fun platform(): Platform {
-@@ -382,6 +386,12 @@ actual fun platformModule(): Module = module {
-             override val subscription: Flow<SubscriptionProvider.SubscriptionInfo?> =
-                 combine(entitlement.hasPro, entitlement.sku, entitlement.provider, debugPro) { hasPro, sku, provider, debug ->
-                     when {
-+                        IS_GENERIC -> SubscriptionProvider.SubscriptionInfo(
-+                            sku = "desktop_generic",
-+                            isMonthly = false,
-+                            isTasksSubscription = false,
-+                            isGitHubSponsor = false,
-+                        )
-                         hasPro -> {
-                             val isMonthly = sku?.startsWith("monthly") == true
-                             SubscriptionProvider.SubscriptionInfo(
+-    single<SubscriptionProvider> {
+-        EntitlementSubscriptionProvider(
+-            entitlement = get(),
+-            debugPro = get<TasksPreferences>().debugProFlow,
+-            googleTasksRequiresPro = true,
+-            verifyBeforeSync = true,
+-        )
+-    }
++    // Fork: premium features are unlocked locally; see GenericSubscriptionProvider.
++    single<SubscriptionProvider> { GenericSubscriptionProvider() }
+     single { SseTokenProvider(get()) } bind FcmTokenProvider::class
+     single {
+         SseClient(
