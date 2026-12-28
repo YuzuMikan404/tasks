@@ -10,13 +10,15 @@ from resolve_upstream_conflicts import (
     APPIMAGE_APPRUN_PATH,
     MANAGED_PATHS,
     PATCH_MAIN_PATH,
-    SQLITE_ARM64_CHECK,
+    SQLITE_ARM64_CHECK_OLD,
     SQLITE_ARM64_CHECK_FIXED,
     SQLITE_NATIVES_SCRIPT_PATH,
     fix_sqlite_arm64_check,
     merge_ignore_rules,
     patch_paths,
     reapply,
+    remove_stale_module,
+    require_upstream_paths,
     resolve_appimage_apprun_conflict,
     resolve_patch_main_conflict,
     validate_patch,
@@ -268,7 +270,7 @@ class ReapplyWindowsForkPatchTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory, SQLITE_NATIVES_SCRIPT_PATH)
             path.parent.mkdir(parents=True)
-            path.write_text(SQLITE_ARM64_CHECK + "\n", encoding="utf-8")
+            path.write_text(SQLITE_ARM64_CHECK_OLD + "\n", encoding="utf-8")
             previous_directory = os.getcwd()
             try:
                 os.chdir(directory)
@@ -296,7 +298,7 @@ class ReapplyWindowsForkPatchTest(unittest.TestCase):
             previous_directory = os.getcwd()
             try:
                 os.chdir(directory)
-                with self.assertRaisesRegex(ValueError, "Unrecognized ARM64 check"):
+                with self.assertRaisesRegex(ValueError, "Expected exactly one"):
                     fix_sqlite_arm64_check()
             finally:
                 os.chdir(previous_directory)
@@ -310,10 +312,14 @@ class ReapplyWindowsForkPatchTest(unittest.TestCase):
         self, run_git, git_output, apply_patch_mock, validate_patch_mock
     ):
         git_output.side_effect = [
+            "\n".join([*MANAGED_PATHS, SQLITE_NATIVES_SCRIPT_PATH, "settings.gradle.kts"]),
+            'include(":desktopApp")\n',
             "",
             "100644 1111111 2\t.gitignore\n100644 2222222 3\t.gitignore\n",
             "fork-only\nshared\n",
             "upstream-only\nshared\n",
+            "desktopApp/build.gradle.kts\n",
+            "",
         ]
         with TemporaryDirectory() as directory:
             previous_directory = os.getcwd()
@@ -321,7 +327,7 @@ class ReapplyWindowsForkPatchTest(unittest.TestCase):
                 os.chdir(directory)
                 sqlite_script = Path(SQLITE_NATIVES_SCRIPT_PATH)
                 sqlite_script.parent.mkdir(parents=True)
-                sqlite_script.write_text(SQLITE_ARM64_CHECK + "\n", encoding="utf-8")
+                sqlite_script.write_text(SQLITE_ARM64_CHECK_OLD + "\n", encoding="utf-8")
                 reapply("refs/tags/upstream-16.0")
                 self.assertEqual(
                     Path(".gitignore").read_text(encoding="utf-8"),
@@ -363,11 +369,14 @@ class ReapplyWindowsForkPatchTest(unittest.TestCase):
                 validate_patch(patch_file)
 
     @patch("resolve_upstream_conflicts.validate_patch")
+    @patch("resolve_upstream_conflicts.require_upstream_paths")
+    @patch("resolve_upstream_conflicts.remove_stale_module")
     @patch("resolve_upstream_conflicts.apply_windows_fork_patch")
     @patch("resolve_upstream_conflicts.fix_sqlite_arm64_check")
     @patch("resolve_upstream_conflicts.run_git")
     def test_reapply_starts_from_upstream_then_applies_patch(
-        self, run_git, fix_sqlite_mock, apply_patch_mock, validate_patch_mock
+        self, run_git, fix_sqlite_mock, apply_patch_mock,
+        stale_mock, require_mock, validate_patch_mock
     ):
         reapply("refs/tags/upstream-16.0")
         validate_patch_mock.assert_called_once_with()
@@ -378,6 +387,88 @@ class ReapplyWindowsForkPatchTest(unittest.TestCase):
         )
         fix_sqlite_mock.assert_called_once_with()
         apply_patch_mock.assert_called_once_with()
+        require_mock.assert_called_once_with("refs/tags/upstream-16.0")
+        stale_mock.assert_called_once_with("refs/tags/upstream-16.0")
+
+
+    @patch("resolve_upstream_conflicts.run_git")
+    def test_sqlite_arm64_check_accepts_upstream_fixed_ere(self, run_git):
+        # Upstream 15.16 already accepts both spellings; rewriting it or
+        # rejecting it was the second half of the outage.
+        upstream_line = (
+            'build aarch64-windows-gnu windows windows_arm64 sqliteJni.dll '
+            '"PE32+ executable.*\\(DLL\\).*(Aarch64|ARM64)"'
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory, SQLITE_NATIVES_SCRIPT_PATH)
+            path.parent.mkdir(parents=True)
+            path.write_text(upstream_line + "\n", encoding="utf-8")
+            previous_directory = os.getcwd()
+            try:
+                os.chdir(directory)
+                fix_sqlite_arm64_check()
+                self.assertEqual(path.read_text(encoding="utf-8"), upstream_line + "\n")
+            finally:
+                os.chdir(previous_directory)
+        run_git.assert_not_called()
+
+    def test_require_upstream_paths_names_missing_managed_paths(self):
+        with TemporaryDirectory() as directory:
+            repo = Path(directory)
+            def git(*args):
+                return subprocess.run(
+                    ("git", *args), cwd=repo, check=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, encoding="utf-8",
+                )
+            git("init", "-q", "-b", "upstream")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.com")
+            (repo / "settings.gradle.kts").write_text(
+                'include(":desktopApp")\n', encoding="utf-8"
+            )
+            git("add", ".")
+            git("commit", "-qm", "renamed module, managed files gone")
+            previous_directory = os.getcwd()
+            try:
+                os.chdir(repo)
+                with self.assertRaisesRegex(
+                    ValueError, "desktopApp/build.gradle.kts"
+                ):
+                    require_upstream_paths("HEAD")
+            finally:
+                os.chdir(previous_directory)
+
+    def test_remove_stale_module_drops_stranded_files(self):
+        with TemporaryDirectory() as directory:
+            repo = Path(directory)
+            def git(*args):
+                return subprocess.run(
+                    ("git", *args), cwd=repo, check=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, encoding="utf-8",
+                )
+            git("init", "-q", "-b", "candidate")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.com")
+            (repo / "settings.gradle.kts").write_text(
+                'include(":desktopApp")\n', encoding="utf-8"
+            )
+            git("add", ".")
+            git("commit", "-qm", "upstream without composeApp")
+            upstream_sha = git("rev-parse", "HEAD").stdout.strip()
+            stranded = repo / "composeApp/src/Orphan.kt"
+            stranded.parent.mkdir(parents=True)
+            stranded.write_text("class Orphan\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "stranded fork file")
+            previous_directory = os.getcwd()
+            try:
+                os.chdir(repo)
+                remove_stale_module(upstream_sha)
+                self.assertEqual(git("ls-files", "--", "composeApp").stdout, "")
+            finally:
+                os.chdir(previous_directory)
 
 
 if __name__ == "__main__":
