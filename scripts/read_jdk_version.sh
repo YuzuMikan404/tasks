@@ -8,7 +8,12 @@ fi
 
 input="${1:-/dev/stdin}"
 awk '
-  /^[[:space:]]*jdk[[:space:]]*=/ {
+  /^[[:space:]]*\[/ {
+    section = $0
+    gsub(/[[:space:]\[\]]/, "", section)
+    next
+  }
+  section == "versions" && /^[[:space:]]*jdk[[:space:]]*=/ {
     count++
     line = $0
     if (line !~ /^[[:space:]]*jdk[[:space:]]*=[[:space:]]*("[0-9]+"|[0-9]+)[[:space:]]*(#.*)?$/) {
@@ -19,7 +24,7 @@ awk '
     sub(/^[^=]*=[[:space:]]*/, "", line)
     sub(/[[:space:]]*(#.*)?$/, "", line)
     gsub(/^"|"$/, "", line)
-    if (line !~ /^[1-9][0-9]*$/) {
+    if (line !~ /^[1-9][0-9]*$/ || line + 0 < 17 || line + 0 > 99) {
       invalid = 1
       next
     }
