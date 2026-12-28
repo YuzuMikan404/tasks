@@ -1,43 +1,9 @@
-name: Update Dependency Diff
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+name: Update Dependency Diff (disabled in fork)
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'gradle/libs.versions.toml'
-  pull_request:
-    paths:
-      - 'gradle/libs.versions.toml'
   workflow_dispatch:
-
+permissions: {}
 jobs:
-  update-deps:
+  disabled:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
-      - uses: actions/checkout@v6
-        with:
-            ref: ${{ github.head_ref }}
-
-      - uses: ./.github/actions/setup-project-jdk
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-
-      - name: Update dependency diffs
-        run: ./update_dependency_diff
-
-      - name: Commit changes
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add deps_*.txt
-          git diff --staged --quiet || git commit -m "Update dependency diffs"
-          git push
+      - run: echo "Dependency diff automation is disabled in this fork."
