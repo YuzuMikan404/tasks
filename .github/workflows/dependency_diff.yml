@@ -1,9 +1,0 @@
-name: Update Dependency Diff (disabled in fork)
-on:
-  workflow_dispatch:
-permissions: {}
-jobs:
-  disabled:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Dependency diff automation is disabled in this fork."
