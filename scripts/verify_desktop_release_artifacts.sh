@@ -35,7 +35,7 @@ while IFS= read -r package; do
   fi
   # The checksum file must name this exact package on its single line;
   # sha256sum --check alone would accept two swapped checksum files.
-  checksum_line="$(cat "$release_dir/$package.sha256")"
+  checksum_line="$(tr -d '\r' < "$release_dir/$package.sha256")"
   case "$checksum_line" in
     *"  $package") ;;
     *) echo "::error::Checksum file for $package does not name it: $checksum_line"; exit 1 ;;
