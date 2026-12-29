@@ -61,6 +61,7 @@ jobs:
       candidate_sha: ${{ steps.candidate.outputs.candidate_sha }}
       candidate_branch: ${{ steps.candidate.outputs.candidate_branch }}
       base_sha: ${{ steps.candidate.outputs.base_sha }}
+      release_tag: ${{ steps.candidate.outputs.release_tag }}
 
     steps:
       - uses: actions/checkout@v7
@@ -563,7 +564,7 @@ jobs:
         with:
           tarballs: desktop-linux-tar-gz-*
           name: appimage-raw-${{ needs.prepare.outputs.version }}
-          update-url: ${{ github.server_url }}/${{ github.repository }}/releases/download/windows-v${{ needs.prepare.outputs.version }}
+          update-url: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.prepare.outputs.release_tag }}
 
       - name: Download built AppImages
         uses: actions/download-artifact@v8
