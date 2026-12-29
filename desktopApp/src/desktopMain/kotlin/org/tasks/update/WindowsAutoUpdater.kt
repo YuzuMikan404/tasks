@@ -20,7 +20,8 @@ import java.security.MessageDigest
 private const val TAG = "DesktopAutoUpdater"
 private const val RELEASE_API =
     "https://api.github.com/repos/YuzuMikan404/tasks/releases/latest"
-private const val CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
+private const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
+private const val FAILURE_RETRY_MS = 60L * 60L * 1000L
 private val SHA256 = Regex("(?i)\\b[0-9a-f]{64}\\b")
 
 internal data class DesktopUpdate(
@@ -91,8 +92,9 @@ internal suspend fun checkDesktopUpdate(dataDir: File, platform: Platform): Avai
 
     try {
         val root = Json.parseToJsonElement(requestText(RELEASE_API)).jsonObject
-        val version = root.getValue("tag_name").jsonPrimitive.content
-            .removePrefix("windows-v")
+        val version = parseVersionFromTag(
+            root.getValue("tag_name").jsonPrimitive.content
+        ) ?: error("Unrecognized release tag")
         if (compareVersions(version, TasksBuildConfig.VERSION_NAME) <= 0) {
             recordCheck()
             return@withContext null
@@ -115,9 +117,15 @@ internal suspend fun checkDesktopUpdate(dataDir: File, platform: Platform): Avai
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // Record the attempt even on failure so a broken network or release
-        // does not trigger a fresh check on every startup.
+        // Backdate the attempt so a transient failure retries in an hour
+        // instead of waiting the full interval, without checking on
+        // every startup.
         recordCheck()
+        runCatching {
+            checkedAt.setLastModified(
+                System.currentTimeMillis() - CHECK_INTERVAL_MS + FAILURE_RETRY_MS
+            )
+        }
         Logger.w(e, tag = TAG) { "Automatic update check failed" }
         null
     }
@@ -277,3 +285,10 @@ private fun sha256(file: File): String {
     }
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
+
+/**
+ * Extracts the version from a release tag regardless of prefix, so tag
+ * renames (windows-v15.16 -> v15.18) never break auto-update again.
+ */
+internal fun parseVersionFromTag(tag: String): String? =
+    Regex("""(\d+\.\d+(?:\.\d+)?)""").find(tag)?.groupValues?.get(1)
