@@ -117,10 +117,10 @@ if [ "$same_upstream_tag" = true ]; then
   release_complete=false
   if release_json="$(gh api --paginate \
       "repos/$GITHUB_REPOSITORY/releases?per_page=100" 2>/tmp/gh-release-view.err |
-      jq -s --arg tag "windows-v$latest" \
-        '[.[][] | select(.tag_name == $tag)] | first // empty')"; then
+      jq -s --arg tag "$(release_tag "$latest")" --arg legacy "windows-v$latest" \
+        '[.[][] | select(.tag_name == $tag or .tag_name == $legacy)] | first // empty')"; then
     if [ -z "$release_json" ]; then
-      echo "Release windows-v$latest does not exist yet."
+      echo "Release $(release_tag "$latest") does not exist yet."
     else
       actual_assets="$(jq -r '.assets[].name' <<< "$release_json" | LC_ALL=C sort)"
       expected_assets="$(release_assets "$latest" | LC_ALL=C sort)"
@@ -129,7 +129,7 @@ if [ "$same_upstream_tag" = true ]; then
          [ "$actual_assets" = "$expected_assets" ]; then
         release_complete=true
       else
-        echo "Release windows-v$latest is draft/prerelease or its asset set differs from the manifest."
+        echo "Release $(release_tag "$latest") is draft/prerelease or its asset set differs from the manifest."
         diff <(printf '%s\n' "$expected_assets") <(printf '%s\n' "$actual_assets") || true
       fi
     fi
@@ -140,13 +140,14 @@ if [ "$same_upstream_tag" = true ]; then
   fi
 
   if [ "$release_complete" = true ]; then
-    echo "Desktop release windows-v$latest is published with the exact manifest asset set."
+    echo "Desktop release $(release_tag "$latest") is published with the exact manifest asset set."
     echo "needs_update=false" >> "$GITHUB_OUTPUT"
     echo "candidate_sha=$base_sha" >> "$GITHUB_OUTPUT"
     echo "candidate_branch=" >> "$GITHUB_OUTPUT"
+    echo "release_tag=$(release_tag "$latest")" >> "$GITHUB_OUTPUT"
     exit 0
   fi
-  echo "Desktop release windows-v$latest is incomplete; rebuilding the full platform matrix from main."
+  echo "Desktop release $(release_tag "$latest") is incomplete; rebuilding the full platform matrix from main."
   # Rebuild from main as-is: main already contains this upstream tag. The
   # fork delta must still be intact; never rebuild an unverified tree.
   python3 scripts/verify_windows_fork_patches.py
@@ -355,6 +356,7 @@ if [ "${CANDIDATE_PUSH:-true}" != "true" ]; then
   echo "needs_update=true" >> "$GITHUB_OUTPUT"
   echo "candidate_sha=$candidate_sha" >> "$GITHUB_OUTPUT"
   echo "candidate_branch=$candidate_branch" >> "$GITHUB_OUTPUT"
+  echo "release_tag=$(release_tag "$latest")" >> "$GITHUB_OUTPUT"
   exit 0
 fi
 remote_candidate="$(git ls-remote origin "refs/heads/$candidate_branch" | awk '{print $1}')"
@@ -372,3 +374,4 @@ fi
 echo "needs_update=true" >> "$GITHUB_OUTPUT"
 echo "candidate_sha=$candidate_sha" >> "$GITHUB_OUTPUT"
 echo "candidate_branch=$candidate_branch" >> "$GITHUB_OUTPUT"
+echo "release_tag=$(release_tag "$latest")" >> "$GITHUB_OUTPUT"
