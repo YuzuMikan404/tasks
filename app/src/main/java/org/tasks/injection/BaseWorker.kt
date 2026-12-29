@@ -22,13 +22,21 @@ abstract class BaseWorker(
         }
         return try {
             runBlocking {
+                context.upgradeState.awaitReady("${javaClass.simpleName} $id")
+                if (isStopped) {
+                    Timber.d("${javaClass.simpleName} $id stopped while waiting for upgrade")
+                    return@runBlocking Result.retry()
+                }
                 run()
             }
         } catch (e: Exception) {
             firebase.reportException(e)
-            Result.failure()
+            resultOnException
         }
     }
+
+    protected open val resultOnException: Result
+        get() = Result.failure()
 
     protected abstract suspend fun run(): Result
 }

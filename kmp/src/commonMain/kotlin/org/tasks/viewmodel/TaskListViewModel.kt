@@ -3,8 +3,10 @@ package org.tasks.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.todoroo.astrid.core.SortHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.tasks.compose.throttleLatest
 import org.tasks.data.TaskContainer
 import org.tasks.data.TaskListQuery.getQuery
@@ -26,12 +29,10 @@ import org.tasks.data.db.SuspendDbUtils.chunkedMap
 import org.tasks.data.entity.Task
 import org.tasks.data.fetchTasks
 import org.tasks.db.QueryUtils
-import org.tasks.filters.AstridOrderingFilter
 import org.tasks.filters.EmptyFilter
 import org.tasks.filters.Filter
 import org.tasks.filters.FilterImpl
-import org.tasks.filters.MyTasksFilter
-import org.tasks.filters.SearchFilter
+import org.tasks.filters.showsSortGroups
 import org.tasks.filters.key
 import org.tasks.kmp.org.tasks.time.DateFormatter
 import org.tasks.preferences.DefaultQueryPreferences
@@ -54,6 +55,13 @@ internal fun QueryPreferences.showingEveryCompletedTask(): QueryPreferences =
 
         override var showCompletedSubtasks: Boolean
             get() = true
+            set(_) {}
+    }
+
+internal fun QueryPreferences.withoutGroups(): QueryPreferences =
+    object : QueryPreferences by this {
+        override var groupMode: Int
+            get() = SortHelper.GROUP_NONE
             set(_) {}
     }
 
@@ -82,17 +90,14 @@ open class TaskListViewModel(
     private val headerFormatter: HeaderFormatter,
     private val queryPreferences: QueryPreferences = DefaultQueryPreferences(),
     private val isPerListSortEnabled: Boolean = false,
-    private val createSearchFilter: (String) -> Filter = { query ->
-        SearchFilter(title = query, query = query)
-    },
     refreshFlow: Flow<Unit> = emptyFlow(),
 ) : ViewModel() {
 
     data class State(
         val filter: Filter = EmptyFilter(),
         val now: Long = currentTimeMillis(),
-        val searchQuery: String? = null,
         val tasks: TasksResults = TasksResults.Loading,
+        val tasksFilter: Filter? = null,
         val syncOngoing: Boolean = false,
         val collapsed: Set<Long> = setOf(SectionedDataSource.HEADER_COMPLETED),
     )
@@ -102,10 +107,6 @@ open class TaskListViewModel(
 
     fun setFilter(filter: Filter) {
         _state.update { it.copy(filter = filter) }
-    }
-
-    fun setSearchQuery(query: String?) {
-        _state.update { it.copy(searchQuery = query?.trim()) }
     }
 
     fun invalidate() {
@@ -122,7 +123,7 @@ open class TaskListViewModel(
         return completed
     }
 
-    fun queryPreferences(filter: Filter): QueryPreferences =
+    open fun queryPreferences(filter: Filter): QueryPreferences =
         if (isPerListSortEnabled) {
             FilterPreferences(queryPreferences, tasksPreferences, filter.key())
         } else {
@@ -130,8 +131,13 @@ open class TaskListViewModel(
         }
 
     fun onCompleteTask(taskContainer: TaskContainer, newState: Boolean) {
+        if (taskContainer.isReadOnly) {
+            return
+        }
         viewModelScope.launch {
-            taskCompleter.setComplete(taskContainer.task, newState)
+            withContext(NonCancellable) {
+                taskCompleter.setComplete(taskContainer.task, newState)
+            }
         }
     }
 
@@ -175,24 +181,18 @@ open class TaskListViewModel(
             .launchIn(viewModelScope)
 
         _state
-            .map { it.copy(tasks = TasksResults.Loading) }
+            .map { it.copy(tasks = TasksResults.Loading, tasksFilter = null) }
             .distinctUntilChanged()
             .throttleLatest(333)
             .map { queriedState ->
-                val filter = when {
-                    queriedState.searchQuery == null -> queriedState.filter
-                    queriedState.searchQuery.isBlank() -> MyTasksFilter(title = "My Tasks")
-                    else -> createSearchFilter(queriedState.searchQuery)
-                }
+                val filter = queriedState.filter
                 val prefs = queryPreferences(filter)
                 Triple(taskDao.fetchTasks(getQuery(prefs, filter)), prefs, queriedState)
             }
             .onEach { (tasks, prefs, queriedState) ->
                 val dataSource = SectionedDataSource(
                     tasks = tasks,
-                    disableHeaders = queriedState.filter.disableHeaders()
-                            || (queriedState.filter.supportsManualSort() && prefs.isManualSort)
-                            || (queriedState.filter is AstridOrderingFilter && prefs.isAstridSort),
+                    disableHeaders = !queriedState.filter.showsSortGroups(prefs),
                     groupMode = prefs.groupMode,
                     subtaskMode = prefs.subtaskMode,
                     collapsed = queriedState.collapsed,
@@ -215,10 +215,12 @@ open class TaskListViewModel(
                 }
                 _state.update {
                     if (it.filter == queriedState.filter &&
-                        it.searchQuery == queriedState.searchQuery &&
                         it.collapsed == queriedState.collapsed
                     ) {
-                        it.copy(tasks = TasksResults.Results(dataSource))
+                        it.copy(
+                            tasks = TasksResults.Results(dataSource),
+                            tasksFilter = queriedState.filter,
+                        )
                     } else {
                         it
                     }

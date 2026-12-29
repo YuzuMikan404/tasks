@@ -7,10 +7,12 @@ import org.tasks.data.entity.CaldavAccount.Companion.openTaskProvider
 import org.tasks.data.entity.OpenTaskProvider
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.caldav
+import tasks.kmp.generated.resources.davsky
 import tasks.kmp.generated.resources.davx5
 import tasks.kmp.generated.resources.decsync
 import tasks.kmp.generated.resources.etesync
 import tasks.kmp.generated.resources.gtasks_GPr_header
+import tasks.kmp.generated.resources.ic_davsky
 import tasks.kmp.generated.resources.ic_davx5_icon_blue_bg
 import tasks.kmp.generated.resources.ic_davx5_icon_green_bg
 import tasks.kmp.generated.resources.ic_decsync
@@ -20,10 +22,12 @@ import tasks.kmp.generated.resources.ic_ksync
 import tasks.kmp.generated.resources.ic_microsoft_tasks
 import tasks.kmp.generated.resources.ic_outline_cloud_off_24px
 import tasks.kmp.generated.resources.ic_round_icon
+import tasks.kmp.generated.resources.ic_silentsuite
 import tasks.kmp.generated.resources.ic_webdav_logo
 import tasks.kmp.generated.resources.ksync
 import tasks.kmp.generated.resources.local_lists
 import tasks.kmp.generated.resources.microsoft
+import tasks.kmp.generated.resources.silentsuite
 import tasks.kmp.generated.resources.tasks_org_account
 
 data class AccountIcon(val drawable: DrawableResource, val tinted: Boolean)
@@ -36,6 +40,8 @@ val OpenTaskProvider.titleRes: StringResource
         OpenTaskProvider.ETESYNC -> Res.string.etesync
         OpenTaskProvider.DECSYNC -> Res.string.decsync
         OpenTaskProvider.KSYNC -> Res.string.ksync
+        OpenTaskProvider.DAVSKY -> Res.string.davsky
+        OpenTaskProvider.SILENTSUITE -> Res.string.silentsuite
     }
 
 val OpenTaskProvider.iconRes: DrawableResource
@@ -45,6 +51,8 @@ val OpenTaskProvider.iconRes: DrawableResource
         OpenTaskProvider.ETESYNC -> Res.drawable.ic_etesync
         OpenTaskProvider.DECSYNC -> Res.drawable.ic_decsync
         OpenTaskProvider.KSYNC -> Res.drawable.ic_ksync
+        OpenTaskProvider.DAVSKY -> Res.drawable.ic_davsky
+        OpenTaskProvider.SILENTSUITE -> Res.drawable.ic_silentsuite
     }
 
 val CaldavAccount.openTaskApp: OpenTaskApp?

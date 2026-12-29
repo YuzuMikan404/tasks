@@ -2,6 +2,7 @@ package org.tasks.caldav
 
 import co.touchlab.kermit.Logger
 import com.todoroo.astrid.alarms.AlarmService
+import jakarta.inject.Inject
 import kotlinx.datetime.TimeZone
 import org.tasks.TasksBuildConfig
 import org.tasks.caldav.GeoUtils.equalish
@@ -64,7 +65,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 @Suppress("ClassName")
-class iCalendar(
+class iCalendar @Inject constructor(
     private val tagDataDao: TagDataDao,
     private val preferences: AppPreferences,
     private val locationDao: LocationDao,
@@ -474,10 +475,16 @@ class iCalendar(
                 completedAt = task.completionDate
                 status = TodoStatus.COMPLETED
                 percentComplete = 100
-            } else if (completedAt != null) {
-                completedAt = null
-                status = null
-                percentComplete = null
+            } else {
+                if (completedAt != null || status.equals(TodoStatus.COMPLETED, ignoreCase = true)) {
+                    completedAt = null
+                    percentComplete = null
+                }
+                status = when (task.status) {
+                    org.tasks.data.entity.Task.Status.IN_PROCESS -> TodoStatus.IN_PROCESS
+                    org.tasks.data.entity.Task.Status.CANCELLED -> TodoStatus.CANCELLED
+                    else -> status?.takeUnless { it.isKnownOtherThanNeedsAction() }
+                }
             }
             rRule = if (task.isRecurring) {
                 try {

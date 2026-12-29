@@ -4,6 +4,8 @@ import android.content.Context
 import org.tasks.fcm.FcmTokenProvider
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -14,12 +16,13 @@ import com.posthog.android.PostHogAndroidConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.tasks.BuildConfig
 import org.tasks.R
+import org.tasks.extensions.installerPackageName
+import org.tasks.extensions.isFirebaseTestLab
 import org.tasks.jobs.WorkManager
 import org.tasks.preferences.Preferences
 import org.tasks.preferences.TasksPreferences
 import org.tasks.viewmodel.TasksAccountViewModel.Companion.DEFAULT_TOS_VERSION
 import org.tasks.time.DateTimeUtils2.currentTimeMillis
-import org.tasks.time.startOfDay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -35,6 +38,7 @@ class Firebase @Inject constructor(
         private val preferences: Preferences,
         override val tasksPreferences: TasksPreferences,
 ) : Reporting, FcmTokenProvider {
+
     private val crashlytics by lazy {
         if (preferences.isTrackingEnabled) {
             FirebaseCrashlytics.getInstance().apply {
@@ -47,7 +51,7 @@ class Firebase @Inject constructor(
 
     private val posthogEnabled: Boolean by lazy {
         val apiKey = context.getString(R.string.posthog_key)
-        if (preferences.isTrackingEnabled && apiKey.isNotBlank()) {
+        if (preferences.isTrackingEnabled && apiKey.isNotBlank() && !context.isFirebaseTestLab) {
             PostHogAndroid.setup(
                 context,
                 PostHogAndroidConfig(
@@ -57,6 +61,7 @@ class Firebase @Inject constructor(
                     preloadFeatureFlags = false
                     sendFeatureFlagEvent = false
                     remoteConfig = false
+                    captureScreenViews = false
 
                     sessionReplay = BuildConfig.DEBUG
                     sessionReplayConfig.maskAllTextInputs = true
@@ -64,9 +69,25 @@ class Firebase @Inject constructor(
                     sessionReplayConfig.screenshot = true
                 }
             )
+            PostHog.register("installer", context.installerPackageName ?: "unknown")
+            PostHog.register(
+                "play_services_available",
+                GoogleApiAvailability.getInstance()
+                    .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS,
+            )
             true
         } else {
             false
+        }
+    }
+
+    override val analyticsEnabled: Boolean
+        get() = posthogEnabled
+
+    fun statisticsDisabled() {
+        if (posthogEnabled) {
+            PostHog.reset()
+            PostHog.close()
         }
     }
 
@@ -260,16 +281,6 @@ class Firebase @Inject constructor(
         crashlytics?.recordException(t)
     }
 
-    fun reportIabResult(result: String, sku: String = "", state: String, orderId: String = "") {
-        logEvent(
-            R.string.event_purchase_result,
-            R.string.param_sku to sku,
-            R.string.param_result to result,
-            R.string.param_state to state,
-            R.string.param_order_id to orderId,
-        )
-    }
-
     fun updateRemoteConfig() {
         remoteConfig?.fetchAndActivate()?.addOnSuccessListener {
             Timber.d(it.toString())
@@ -284,7 +295,7 @@ class Firebase @Inject constructor(
 
     override fun setSku(sku: String?) {
         Timber.d("sku -> $sku")
-        if (posthogEnabled) {
+        withPostHog("set sku") {
             if (sku != null) PostHog.register("sku", sku) else PostHog.unregister("sku")
         }
     }
@@ -292,11 +303,22 @@ class Firebase @Inject constructor(
     override fun logEvent(event: String, vararg params: Pair<String, Any>) {
         val properties = params.toMap()
         Timber.d("$event -> $properties")
-        if (posthogEnabled) {
+        withPostHog("log $event") {
             PostHog.capture(
                 event = event,
                 properties = properties
             )
+        }
+    }
+
+    private inline fun withPostHog(action: String, block: () -> Unit) {
+        if (!analyticsEnabled) {
+            return
+        }
+        try {
+            block()
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to $action")
         }
     }
 
@@ -307,11 +329,14 @@ class Firebase @Inject constructor(
         )
     }
 
-    fun logEventOncePerDay(@StringRes event: Int, vararg p: Pair<Int, Any>) {
-        val prefKey = "last_logged_${context.getString(event)}"
-        if (preferences.setLongIfGreater(prefKey, currentTimeMillis().startOfDay())) {
-            logEvent(event, *p)
+    suspend fun logEventOncePerDay(@StringRes event: Int, vararg p: Pair<Int, Any>) {
+        if (!analyticsEnabled) {
+            return
         }
+        logEventOncePerDay(
+            event = context.getString(event),
+            params = p.map { context.getString(it.first) to it.second }.toTypedArray(),
+        )
     }
 
     private val installCooldown: Boolean

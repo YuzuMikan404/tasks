@@ -2,11 +2,13 @@ package org.tasks.time
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
@@ -29,6 +31,9 @@ fun Long.startOfDay(): Long =
     } else {
         0
     }
+
+fun Long.startOfDayUtc(): Long =
+    if (this > 0) this - this % ONE_DAY else 0
 
 fun Long.startOfMinute(): Long =
     if (this > 0) {
@@ -78,47 +83,50 @@ fun Long.endOfMinute(): Long =
 
 fun Long.endOfDay(): Long =
     if (this > 0) {
-        toLocalDateTime()
-            .let { LocalDateTime(it.year, it.month, it.dayOfMonth, 23, 59, 59, 0) }
-            .toEpochMilliseconds()
+        val date = toLocalDateTime().date
+        val candidate = date.atTimeOnThisDate(LocalTime(23, 59, 59))
+        val lastMillis = date.lastMillisOfDate()
+        if (lastMillis - candidate < ONE_SECOND) candidate else lastMillis
     } else {
         0
     }
 
 fun Long.withMillisOfDay(millisOfDay: Int): Long =
     if (this > 0) {
-        LocalDateTime(
-            date = toLocalDateTime().date,
-            time = LocalTime.fromMillisecondOfDay(millisOfDay)
-        )
-            .toEpochMilliseconds()
+        toLocalDateTime()
+            .date
+            .atTimeOnThisDate(LocalTime.fromMillisecondOfDay(millisOfDay))
     } else {
         0
     }
 
-fun Long.plusDays(days: Int): Long =
-    if (this > 0) {
-        with (toLocalDateTime()) {
-            date
-                .plus(days, DateTimeUnit.DAY)
-                .atTime(time)
-                .toEpochMilliseconds()
-        }
+fun Long.plusDays(days: Int): Long = when {
+    this <= 0 -> 0
+    days == 0 -> this
+    else -> with (toLocalDateTime()) {
+        date
+            .plus(days, DateTimeUnit.DAY)
+            .atTimeOnThisDate(time)
+    }
+}
+
+fun Long.daysUntil(other: Long): Int =
+    if (this > 0 && other > 0) {
+        toLocalDateTime().date.daysUntil(other.toLocalDateTime().date)
     } else {
         0
     }
 
-fun Long.minusDays(days: Int): Long =
-    if (this > 0) {
-        with (toLocalDateTime()) {
-            date
-                .minus(days, DateTimeUnit.DAY)
-                .atTime(time)
-                .toEpochMilliseconds()
-        }
+fun Long.minusDays(days: Int): Long = plusDays(-days)
+
+fun Long.shiftFollowingDueDate(oldDueDate: Long, newDueDate: Long): Long {
+    val days = oldDueDate.daysUntil(newDueDate)
+    return if (days != 0 && oldDueDate.millisOfDay == newDueDate.millisOfDay) {
+        plusDays(days)
     } else {
-        0
+        this + newDueDate - oldDueDate
     }
+}
 
 fun Long.minusMinutes(minutes: Int): Long = minus(minutes, DateTimeUnit.MINUTE)
 
@@ -164,3 +172,17 @@ private fun Long.toLocalDateTime(): LocalDateTime =
 
 private fun LocalDateTime.toEpochMilliseconds(): Long =
     toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+
+private fun LocalDate.atTimeOnThisDate(time: LocalTime): Long {
+    val millis = atTime(time).toEpochMilliseconds()
+    if (millis.toLocalDateTime().date == this) {
+        return millis
+    }
+    val lastMillis = lastMillisOfDate()
+    return if (lastMillis.toLocalDateTime().date == this) lastMillis else millis
+}
+
+private fun LocalDate.lastMillisOfDate(): Long =
+    plus(1, DateTimeUnit.DAY)
+        .atStartOfDayIn(TimeZone.currentSystemDefault())
+        .toEpochMilliseconds() - 1

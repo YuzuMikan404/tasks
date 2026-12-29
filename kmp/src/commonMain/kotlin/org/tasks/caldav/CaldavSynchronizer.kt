@@ -18,12 +18,12 @@ import at.bitfire.dav4jvm.property.webdav.DisplayName
 import at.bitfire.dav4jvm.property.webdav.GetETag
 import at.bitfire.dav4jvm.property.webdav.GetETag.Companion.fromHttpResponse
 import at.bitfire.dav4jvm.property.webdav.SyncToken
+import jakarta.inject.Inject
 import org.tasks.resources.getString
 import org.tasks.service.TaskDeleter
 import org.tasks.data.dao.DirtyDao
 import io.ktor.client.HttpClient
 import io.ktor.http.Headers
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
@@ -32,12 +32,16 @@ import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.password_required
 import tasks.kmp.generated.resources.subscription_required
 import org.tasks.analytics.AnalyticsEvents.INITIAL_SYNC_COMPLETE
+import org.tasks.analytics.AnalyticsEvents.PARAM_SERVER_TYPE
 import org.tasks.analytics.AnalyticsEvents.PARAM_TASK_COUNT
 import org.tasks.analytics.AnalyticsEvents.PARAM_TYPE
 import org.tasks.analytics.AnalyticsEvents.SYNC_NOT_FOUND
 import org.tasks.analytics.AnalyticsEvents.SYNC_UNKNOWN_ACCESS
 import org.tasks.analytics.Constants
 import org.tasks.analytics.Reporting
+import org.tasks.analytics.serverTypeName
+import org.tasks.billing.PaymentRequiredClaim
+import org.tasks.billing.PaymentRequiredOutcome
 import org.tasks.time.DateTimeUtils2.currentTimeMillis
 import org.tasks.broadcast.RefreshBroadcaster
 import org.tasks.caldav.iCalendar.Companion.fromVtodo
@@ -81,14 +85,16 @@ import org.tasks.data.entity.CaldavTask
 import org.tasks.data.entity.PrincipalAccess
 import org.tasks.data.entity.Task
 import org.tasks.http.NetworkException
+import org.tasks.http.httpStatusMessage
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 
 private const val TAG = "CaldavSync"
 
 private class HomeSetNotFound(val notFound: HttpException) : Exception(notFound)
 
-class CaldavSynchronizer(
+class CaldavSynchronizer @Inject constructor(
     private val caldavDao: CaldavDao,
     private val dirtyDao: DirtyDao,
     private val refreshBroadcaster: RefreshBroadcaster,
@@ -100,6 +106,7 @@ class CaldavSynchronizer(
     private val vtodoCache: VtodoCache,
     private val accountDataRepository: TasksAccountDataRepository,
     private val tagMetadataSync: TagMetadataSync,
+    private val paymentRequiredClaim: PaymentRequiredClaim,
 ) {
     suspend fun sync(account: CaldavAccount, hasPro: Boolean) {
         Logger.d(TAG) { "Synchronizing $account" }
@@ -116,13 +123,14 @@ class CaldavSynchronizer(
             return
         }
         try {
-            synchronize(account)
+            synchronizeOrClaim(account)
             if (account.lastSync == 0L) {
                 val taskCount = caldavDao.getTaskCountForAccount(account.uuid!!)
                 val syncType = if (account.isTasksOrg) Constants.SYNC_TYPE_TASKS_ORG else Constants.SYNC_TYPE_CALDAV
                 reporting.logEvent(
                     INITIAL_SYNC_COMPLETE,
                     PARAM_TYPE to syncType,
+                    PARAM_SERVER_TYPE to account.serverTypeName,
                     PARAM_TASK_COUNT to taskCount
                 )
             }
@@ -149,7 +157,7 @@ class CaldavSynchronizer(
         } catch (e: HttpException) {
             when(e.statusCode) {
                 402, 405, 451, in 500..599 -> {}
-                else -> { reporting.reportException(e) }
+                else -> { reporting.reportException(CaldavHttpError(account.serverType, e)) }
             }
             Logger.e(e) { "$account: ${e.message}" }
             setError(account, e.displayMessage)
@@ -161,16 +169,39 @@ class CaldavSynchronizer(
         }
     }
 
+    private suspend fun synchronizeOrClaim(account: CaldavAccount) {
+        try {
+            synchronize(account)
+        } catch (e: HttpException) {
+            if (e.statusCode != 402 || !account.isTasksOrg) {
+                throw e
+            }
+            when (val claim = claim()) {
+                PaymentRequiredOutcome.Claimed -> {
+                    Logger.i(TAG) { "Claimed the held subscription after a 402, syncing again" }
+                    synchronize(account)
+                }
+                is PaymentRequiredOutcome.InUse -> throw PurchaseTokenInUseException(claim.existingAccount)
+                PaymentRequiredOutcome.NotClaimed -> throw e
+            }
+        }
+    }
+
     private suspend fun synchronize(account: CaldavAccount) = provider.forAccount(account).use { caldavClient ->
         var serverType = account.serverType
 
         // Check guest status for Tasks.org accounts
         val isGuest = if (caldavClient is TasksClient) {
-            try {
-                accountDataRepository.fetchAndCache(caldavClient)?.guest ?: false
-            } catch (e: Exception) {
-                Logger.e(e) { "Failed to fetch account data" }
-                accountDataRepository.getAccountResponse()?.guest ?: false
+            isGuest(caldavClient) && when (val claim = claim()) {
+                PaymentRequiredOutcome.Claimed -> {
+                    Logger.i(TAG) { "Claimed the held subscription for a guest" }
+                    accountDataRepository.getAccountResponse()?.guest ?: false
+                }
+                is PaymentRequiredOutcome.InUse -> {
+                    Logger.i(TAG) { "The held subscription funds ${claim.existingAccount}, syncing as a guest" }
+                    true
+                }
+                PaymentRequiredOutcome.NotClaimed -> true
             }
         } else false
 
@@ -187,7 +218,7 @@ class CaldavSynchronizer(
             account.serverType = serverType
             caldavDao.update(account)
         }
-        val urls = resources.map { it.href.toString() }.toHashSet()
+        val urls = resources.map { it.href.canonical().toString() }.toHashSet()
         for (calendar in caldavDao.findDeletedCalendars(account.uuid!!, ArrayList(urls))) {
             if (isDeletedRemotely(caldavClient, calendar)) {
                 taskDeleter.delete(calendar)
@@ -199,7 +230,7 @@ class CaldavSynchronizer(
             null
         }
         for (resource in resources) {
-            val url = resource.href.toString()
+            val url = resource.href.canonical().toString()
             var calendar = caldavDao.getCalendarByUrl(account.uuid!!, url)
             val remoteName = resource[DisplayName::class]!!.displayName
             val color = resource[CalendarColor::class]?.color ?: 0
@@ -259,6 +290,24 @@ class CaldavSynchronizer(
         ) {
             refreshBroadcaster.broadcastRefresh()
         }
+    }
+
+    private suspend fun isGuest(client: TasksClient): Boolean = try {
+        accountDataRepository.fetchAndCache(client)?.guest ?: false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.e(e) { "Failed to fetch account data" }
+        accountDataRepository.getAccountResponse()?.guest ?: false
+    }
+
+    private suspend fun claim(): PaymentRequiredOutcome = try {
+        paymentRequiredClaim.claimForPaymentRequired()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.e(TAG, e) { "Failed to claim the held subscription" }
+        PaymentRequiredOutcome.NotClaimed
     }
 
     private suspend fun isDeletedRemotely(client: CaldavClient, calendar: CaldavCalendar): Boolean {
@@ -345,9 +394,13 @@ class CaldavSynchronizer(
         val changed = members.filter { vCard: Response ->
             val eTag = vCard[GetETag::class]?.eTag
             if (eTag.isNullOrBlank()) {
+                Logger.w(TAG) { "Skipping ${vCard.href}, no etag in the calendar-query response" }
                 return@filter false
             }
             eTag != caldavDao.getTask(caldavCalendar.uuid!!, vCard.hrefName())?.etag
+        }
+        Logger.d(TAG) {
+            "calendar-query returned ${members.size} member(s), ${changed.size} changed"
         }
         val unusable = mutableListOf<Url>()
         for (items in changed.chunked(30)) {
@@ -559,14 +612,7 @@ class CaldavSynchronizer(
         private val GONE_STATUSES = setOf(403, 404, 410)
 
         private val HttpException.displayMessage: String
-            get() = HttpStatusCode
-                .fromValue(statusCode)
-                .description
-                .takeIf { it.isNotBlank() && it != UNKNOWN_STATUS }
-                ?.let { "HTTP $statusCode - $it" }
-                ?: "HTTP $statusCode"
-
-        private const val UNKNOWN_STATUS = "Unknown Status Code"
+            get() = httpStatusMessage(statusCode)
 
         val Response.ctag: String?
             get() = this[SyncToken::class]?.token ?: this[GetCTag::class]?.cTag

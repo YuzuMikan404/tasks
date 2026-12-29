@@ -103,7 +103,6 @@
     <string name="TEA_control_location">الموقع</string>
     <string name="EPr_show_task_edit_comments">إظهار التعليقات في شاشة تحرير المهمة</string>
     <string name="back_button_saves_task">الضغط على زر الرجوع يحفظ المهمة</string>
-    <string name="lists">القوائم</string>
     <string name="places">الأماكن</string>
     <string name="EPr_reset_preferences_warning">ستتم إعادة تعيين التفضيلات إلى القيم الافتراضية</string>
     <string name="filter_today_only">اليوم فقط</string>
@@ -114,15 +113,6 @@
     <string name="action_new_task">مهمة جديدة</string>
     <string name="help">مساعدة</string>
     <string name="take_a_picture">التقط صورة</string>
-    <plurals name="task_count">
-        <item quantity="zero">%d مهمة</item>
-        <item quantity="one">%d مهمة</item>
-        <item quantity="two">مهمتين</item>
-        <item quantity="few">%d مهام</item>
-        <item quantity="many">%d مهمة</item>
-        <item quantity="other">%d مهمة</item>
-    </plurals>
-    <string name="above_average">فوق المتوسط</string>
     <string name="icon">الأيقونة</string>
     <string name="copy">نسخ</string>
     <string name="date_shortcut_night">ليلًا</string>
@@ -144,9 +134,7 @@
     <string name="EPr_delete_task_data">حذف معلومات المهام</string>
     <string name="EPr_reset_preferences">إعادة ضبط الإعدادات</string>
     <string name="TEA_timer_est">تقريبًا %s</string>
-    <string name="FLA_search_filter">موافقًا ل\'%s\'</string>
     <string name="logout">تسجيل الخروج</string>
-    <string name="subscription">اشتراك</string>
     <string name="list_separator_with_space">"، "</string>
     <string name="password">كلمة السّر</string>
     <string name="user">المستعمل</string>
@@ -188,7 +176,6 @@
     <string name="app_password">كلمة سرّ التطبيق</string>
     <string name="sign_in_with_google">تسجيل الدخول بجوجل</string>
     <string name="privacy">الخصوصيّة</string>
-    <string name="current_subscription">الاشتراك الحالي: %s</string>
     <string name="account">حساب</string>
     <string name="enjoying_tasks">مستمتع بTasks؟</string>
     <string name="filter_eisenhower_box_4">غير مهم وغير مستعجل</string>
@@ -206,7 +193,6 @@
     <string name="color_wheel">عجلة الألوان</string>
     <string name="documentation">التوثيق</string>
     <string name="preferences_advanced">متقدم</string>
-    <string name="choose_synchronization_service">اختر منصّة</string>
     <string name="filter">تصفية</string>
     <string name="move">نقل</string>
     <string name="subtasks">مهام فرعيّة</string>
@@ -224,7 +210,6 @@
     <string name="add_tags">أضف علامات</string>
     <string name="filter_no_tags">لا علامات</string>
     <string name="place_settings">إعدادات الأماكن</string>
-    <string name="upgrade_blurb_1">أهلًا! أنا أليكس (Alex). أنا المطور المستقل وراء Tasks</string>
     <string name="choose_new_location">اختر موقعًا جديدًا</string>
     <string name="or_choose_a_location">أو اختر موقعًا</string>
     <string name="pick_this_location">اختر هذا الموقع</string>
@@ -243,7 +228,6 @@
     <string name="CFC_tag_text">علامة: \?</string>
     <string name="CFC_importance_text">الأولويّة على الأقل \?</string>
     <string name="TEA_control_timer">ضوابط المؤقت</string>
-    <string name="upgrade_open_source_description">اشتراكك يدعم التطور المستمر</string>
     <string name="copied_to_clipboard">تم نسخ %s إلى الحافظة</string>
     <string name="migrate_count">انقل %s إلى Tasks.org</string>
     <string name="open_source">مفتوح المصدر</string>
@@ -257,7 +241,6 @@
     <string name="invalid_backup_file">ملف نسخة احتياطيّة غير صالح</string>
     <string name="location_remind_departure">تذكير عند الرحيل</string>
     <string name="location_remind_arrival">تذكير عند الوصول</string>
-    <string name="refresh_purchases">تحديث عمليات الشراء</string>
     <string name="delete_multiple_tasks_confirmation">%s حذفت</string>
     <string name="copy_multiple_tasks_confirmation">%s نسخت</string>
     <string name="gtasks_error_accountNotFound">لم يتم العثور على الحساب %s، الرجاء تسجيل الخروج ثم تسجيل الدخول من إعدادات Google Tasks.</string>
@@ -280,28 +263,16 @@
     <string name="widget_settings">إعدادات الودجيت</string>
     <string name="CFC_dueBefore_name">تستحق في…</string>
     <string name="EPr_cal_end_or_start_at_due_time">وقت حدث التقويم</string>
-    <string name="upgrade_tasks_org_account_description">قم بالمزامنة مع Tasks.org وتعاون مع مستخدمين آخرين</string>
-    <string name="upgrade_more_customization_description">افتح جميع الثيمات والألوان والرموز</string>
-    <string name="upgrade_more_customization">المزيد من التخصيص</string>
-    <string name="pro_free_trial">يحصل المشتركون الجدد على نسخة تجريبية مجانية مدتها 7 أيام. تلغى في أي وقت</string>
-    <string name="app_passwords_more_info">قم بمزامنة المهام والتقويمات الخاصة بك مع تطبيقات سطح المكتب والأجهزة المحمولة التابعة لجهات خارجية. اضغط هنا لمزيد من المعلومات</string>
-    <string name="save_percent">حفظ%d%%</string>
     <string name="migrating_tasks">ترحيل المهام</string>
-    <string name="github_sponsor">راعي</string>
     <string name="authentication_required">يستلزم التوثيق</string>
-    <string name="github_sponsors">رعاة GitHub</string>
     <string name="authorization_cancelled">تم إلغاء التخويل</string>
-    <string name="no_google_play_subscription">لم يتم العثور على اشتراك Google Play مقبول</string>
     <string name="chip_appearance_text_and_icon">النص والايقونة</string>
     <string name="chips">رقائق</string>
     <string name="back">عودة</string>
-    <string name="upgrade_blurb_2">لقد أمضيت آلاف الساعات في العمل على \"مهام\" ، وأنا أنشر جميع التعليمات البرمجية المصدر عبر الإنترنت مجانًا. من أجل دعم عملي ، ولذلك تتطلب بعض الميزات اشتراكًا</string>
     <string name="davx5_selection_description">مزامنة مهامك مع تطبيق DAVx⁵</string>
     <string name="decsync_selection_description">مزامنة على اساس الملف</string>
     <string name="etesync_selection_description">مزامنة مشفرة من طرف إلى طرف</string>
     <string name="caldav_selection_description">التزامن على أساس معايير الإنترنت المفتوحة</string>
-    <string name="collapse_subtasks">طي المهام الفرعية</string>
-    <string name="expand_subtasks">وسع المهام الفرعية</string>
     <string name="location_permission_required_location">يتطلب صلاحيات الموقع لمعرفة موقعك الحالي</string>
     <string name="background_location_permission_required">تطبيق \"مهامي\" يجمع بيانات الموقع لتفعيل التذكيرات على اساس الموقع، حتى عندما التطبيق مغلق او لا يستخدم.</string>
     <string name="missing_permissions">صلاحيات مفقودة</string>
@@ -423,8 +394,6 @@
     <string name="enable_alarms">احصل على إشعار في الوقت المناسب</string>
     <string name="hint_customize_edit_title">الكثير من المعلومات؟</string>
     <string name="hint_customize_edit_body">يمكنك تخصيص هذه الشاشة عن طريق إعادة ترتيب الحقول أو إزالتها</string>
-    <string name="cost_money">التكلفة: المال</string>
-    <string name="cost_more_money">التكلفة: المزيد من المال</string>
     <string name="sync_warning_microsoft_title">نبذة عن مزامنة Microsoft To Do</string>
     <string name="sync_warning_google_tasks_title">حول مزامنة مهام جوجل</string>
     <string name="sync_warning_google_tasks">لا تتم مزامنة جميع تفاصيل المهام مع مهام جوجل</string>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_create_new_task">Sortu zeregin berria</string>
     <string name="search">Bilatu</string>
     <string name="filter_my_tasks">Nire zereginak</string>
     <string name="filter_notifications">Jakinarazpenak</string>
@@ -121,10 +122,6 @@
     <string name="discard_changes">Baztertu aldaketak?</string>
     <string name="discard">Baztertu</string>
     <string name="delete">Ezabatu</string>
-    <plurals name="list_count">
-        <item quantity="one">Zerrenda %1$d</item>
-        <item quantity="other">%1$d zerrenda</item>
-    </plurals>
     <string name="caldav_server_other">Bestelakoa</string>
     <string name="caldav_server_type">Zerbitzari-mota</string>
     <string name="caldav_server_unknown">Ezezaguna</string>
@@ -136,7 +133,6 @@
     <string name="url_invalid_scheme">https:// batekin hasi behar da</string>
     <string name="url_required">URL-a ezinbestekoa da</string>
     <string name="username_required">Erabiltzaile-izena ezinbestekoa da</string>
-    <string name="etesync_account_description">EteSync.com zerbitzuko edo zuk zeuk ostatatutako zerbitzari bateko kontua behar du</string>
     <string name="show_advanced_settings">Erakutsi ezarpen aurreratuak</string>
     <string name="whats_new">Zer dago berri</string>
     <string name="version_string">%1$s bertsioa</string>
@@ -145,7 +141,6 @@
     <string name="issue_tracker">Gorabeheren arakatzailea</string>
     <string name="contact_developer">Jarri garatzailearekin kontaktuan</string>
     <string name="follow_reddit">Egin bat r/task-ekin</string>
-    <string name="follow_twitter">Jarraitu @tasks_org</string>
     <string name="source_code">Iturburu kodea</string>
     <string name="third_party_licenses">Hirugarrengoen lizentziak</string>
     <string name="privacy_policy">pribatutasun politika</string>
@@ -409,4 +404,11 @@
     <string name="mcp_tools_group_reminders">Oroigarriak</string>
     <string name="mcp_copy">Kopiatu</string>
     <string name="new_filter">Sortu iragazki berria</string>
+    <string name="upgrade_blurb_1">Kaixo! Nire izana Alex da. Ni naiz Tasks.org aplikazioaren garatzaile independentea</string>
+    <string name="upgrade_blurb_2">Milaka ordu eman ditut Tasks.org aplikazioan lanean, eta kode guztia argitaratzen dut doan. Nire lana babesteko ezaugarri batzuk harpidetza eskatzen dute</string>
+    <string name="dialog_pane_title">Leihoa</string>
+    <string name="above_average">Batezbestekotik gora</string>
+    <string name="expand_subtasks">Hedatu azpi-zereginak</string>
+    <string name="collapse_subtasks">Tolestu azpi-zereginak</string>
+    <string name="lists">Zerrendak</string>
 </resources>

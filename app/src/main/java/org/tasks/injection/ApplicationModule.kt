@@ -4,60 +4,68 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import com.todoroo.astrid.alarms.AlarmCalculator
-import com.todoroo.astrid.alarms.AlarmService
+import com.todoroo.astrid.gcal.GCalHelper
 import com.todoroo.astrid.service.AndroidCleanup
-import com.todoroo.astrid.timers.TimerPlugin
+import com.todoroo.astrid.service.TaskCreator
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.plugins.logging.LogLevel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.tasks.BuildConfig
 import org.tasks.LocalBroadcastManager
-import com.todoroo.astrid.gcal.GCalHelper
-import com.todoroo.astrid.repeats.RepeatTaskHelper
-import org.tasks.analytics.Firebase
-import org.tasks.audio.SoundPlayer
-import org.tasks.calendars.CalendarHelper
-import org.tasks.filters.CaldavListCache
-import org.tasks.service.TaskCompleter
-import org.tasks.billing.PurchaseState
-import org.tasks.viewmodel.DrawerViewModel
-import org.tasks.broadcast.ComposeRefreshBroadcaster
-import org.tasks.analytics.Reporting
-import org.tasks.fcm.FcmTokenProvider
-import org.tasks.fcm.PushTokenManager
-import org.tasks.auth.TasksServerEnvironment
-import org.tasks.billing.BillingClient
-import org.tasks.billing.BillingClientImpl
-import org.tasks.billing.Inventory
-import org.tasks.broadcast.RefreshBroadcaster
-import org.tasks.caldav.CaldavClientProvider
-import org.tasks.etebase.EtebaseClientProvider
-import org.tasks.etebase.EtebaseSynchronizer
-import org.tasks.caldav.TasksBasicAuth
-import org.tasks.feed.BlogFeedChecker
-import org.tasks.http.HttpClientFactory
-import org.tasks.http.OkHttpKtorClientFactory
-import org.tasks.caldav.FileStorage
+import org.tasks.R
 import org.tasks.analytics.Analytics
 import org.tasks.analytics.CrashReporting
+import org.tasks.analytics.Firebase
+import org.tasks.analytics.Reporting
+import org.tasks.audio.SoundPlayer
+import org.tasks.auth.DeviceGoogleTasksSignIn
+import org.tasks.ForegroundActivity
+import org.tasks.sync.microsoft.MicrosoftSignIn
+import org.tasks.auth.OAuthSignInHandler
+import org.tasks.auth.PurchaseClaim
+import org.tasks.auth.SchemeRedirect
+import org.tasks.auth.SignInHandler
+import org.tasks.auth.TasksOAuthClient
+import org.tasks.auth.TasksOAuthSignIn
+import org.tasks.auth.TasksServerEnvironment
+import org.tasks.auth.oauthClient
+import org.tasks.auth.tasksOAuthSignIn
+import org.tasks.billing.Inventory
+import org.tasks.billing.PaymentRequiredClaim
+import org.tasks.billing.PlayPurchaseStore
+import org.tasks.billing.PlayPurchaseVerifier
+import org.tasks.billing.PlayPurchases
+import org.tasks.billing.PurchaseState
+import org.tasks.billing.StoreSubscriptionProvider
+import org.tasks.billing.StripePurchases
+import org.tasks.broadcast.ComposeRefreshBroadcaster
+import org.tasks.broadcast.RefreshBroadcaster
+import org.tasks.caldav.CaldavClientProvider
+import org.tasks.caldav.FileStorage
 import org.tasks.caldav.TasksAccountDataRepository
+import org.tasks.caldav.TasksBasicAuth
 import org.tasks.caldav.VtodoCache
+import org.tasks.caldav.metadata.TagMetadataEditor
 import org.tasks.caldav.metadata.TagMetadataSync
+import org.tasks.calendars.CalendarHelper
+import org.tasks.compose.accounts.Platform
 import org.tasks.compose.drawer.DrawerConfiguration
-import org.tasks.R
 import org.tasks.data.OpenTaskDao
-import org.tasks.opentasks.OpenTaskContentObserver
-import org.tasks.opentasks.OpenTasksSynchronizer
+import org.tasks.data.NewListAccounts
 import org.tasks.data.TaskSaver
+import org.tasks.data.TasksNewListAccounts
 import org.tasks.data.dao.AlarmDao
 import org.tasks.data.dao.Astrid2ContentProviderDao
 import org.tasks.data.dao.CaldavDao
-import org.tasks.data.dao.CompletionDao
 import org.tasks.data.dao.DeletionDao
 import org.tasks.data.dao.DirtyDao
 import org.tasks.data.dao.FilterDao
@@ -71,18 +79,28 @@ import org.tasks.data.dao.TaskDao
 import org.tasks.data.dao.TaskListMetadataDao
 import org.tasks.data.dao.UserActivityDao
 import org.tasks.data.db.Database
-import org.tasks.filters.FilterPreferenceCodec
+import org.tasks.etebase.EtebaseClientProvider
+import org.tasks.fcm.FcmTokenProvider
+import org.tasks.fcm.PushTokenManager
+import org.tasks.feed.BlogFeedChecker
 import org.tasks.filters.FilterProvider
 import org.tasks.filters.PreferenceDrawerConfiguration
+import org.tasks.gtasks.AccountManagerCredentials
+import org.tasks.gtasks.GoogleAccountManager
+import org.tasks.gtasks.GoogleAccountPicker
+import org.tasks.http.HttpClientFactory
+import org.tasks.http.KtorClientFactory
+import org.tasks.http.OkHttpKtorClientFactory
 import org.tasks.jobs.BackgroundWork
 import org.tasks.jobs.WorkManager
-import org.tasks.location.Geocoder
-import org.tasks.location.LocationService
 import org.tasks.notifications.Notifier
+import org.tasks.opentasks.OpenTaskContentObserver
+import org.tasks.opentasks.OpenTasksSynchronizer
 import org.tasks.pebble.PebbleMessageHandler
 import org.tasks.pebble.PebbleRefresher
 import org.tasks.pebble.PebbleService
 import org.tasks.preferences.AppPreferences
+import org.tasks.preferences.DefaultFilterProvider
 import org.tasks.preferences.Preferences
 import org.tasks.preferences.TasksPreferences
 import org.tasks.reminders.Random
@@ -90,17 +108,18 @@ import org.tasks.repeats.RepeatRuleToString
 import org.tasks.security.AndroidKeyStoreEncryption
 import org.tasks.security.KeyStoreEncryption
 import org.tasks.service.TaskCleanup
+import org.tasks.service.TaskCompleter
 import org.tasks.service.TaskDeleter
 import org.tasks.sync.SyncAdapters
-import org.tasks.preferences.DefaultFilterProvider
-import org.tasks.themes.ColorProvider
-import org.tasks.compose.chips.ChipDataProvider
-import org.tasks.tasklist.HeaderFormatter
-import org.tasks.watch.WatchServiceLogic
-import com.todoroo.astrid.service.TaskCreator
+import org.tasks.sync.microsoft.AndroidMicrosoftClientProvider
 import org.tasks.sync.microsoft.MicrosoftClientProvider
 import org.tasks.sync.microsoft.MicrosoftSynchronizer
-import kotlinx.serialization.json.Json
+import org.tasks.sync.microsoft.MicrosoftTokenProvider
+import org.tasks.tasklist.HeaderFormatter
+import org.tasks.themes.ColorProvider
+import org.tasks.viewmodel.DrawerViewModel
+import org.tasks.viewmodel.PendingTaskSaves
+import org.tasks.watch.WatchServiceLogic
 import java.util.Locale
 import java.util.concurrent.Executors
 import javax.inject.Singleton
@@ -125,6 +144,34 @@ class ApplicationModule {
     @Provides
     @Singleton
     fun getReporting(firebase: Firebase): Reporting = firebase
+
+    @Provides
+    @Singleton
+    fun provideGoogleAccountManager(
+        @ApplicationContext context: Context,
+        preferences: Preferences,
+    ) = GoogleAccountManager(
+        context = context,
+        authErrors = object : GoogleAccountManager.AuthErrorNotifications {
+            override suspend fun alreadyNotified(account: String, scope: String) =
+                preferences.alreadyNotified(account, scope)
+
+            override suspend fun setAlreadyNotified(account: String, scope: String, notified: Boolean) =
+                preferences.setAlreadyNotified(account, scope, notified)
+        },
+    )
+
+    @Provides
+    @Singleton
+    fun provideAccountManagerCredentials(googleAccountManager: GoogleAccountManager) =
+        AccountManagerCredentials(googleAccountManager)
+
+    @Provides
+    @Singleton
+    fun provideGoogleAccountPicker(
+        @ApplicationContext context: Context,
+        googleAccountManager: GoogleAccountManager,
+    ) = GoogleAccountPicker(context, googleAccountManager)
 
     @Provides
     @Singleton
@@ -218,20 +265,15 @@ class ApplicationModule {
     fun getCompletionDao(db: Database) = db.completionDao()
 
     @Provides
-    fun getBillingClient(
-        @ApplicationContext context: Context,
-        inventory: Inventory,
-        firebase: Firebase,
-        workManager: WorkManager,
-    ): BillingClient = BillingClientImpl(context, inventory, firebase, workManager)
+    @Singleton
+    fun getSearchDao(db: Database) = db.searchDao()
 
     @Provides
     @Singleton
-    fun provideSubscriptionProvider(
-        inventory: Inventory,
-        billingClient: BillingClient,
-    ): org.tasks.billing.SubscriptionProvider =
-        org.tasks.billing.AndroidSubscriptionProvider(inventory, billingClient)
+    fun providePlayPurchases(
+        store: PlayPurchaseStore,
+        verifier: PlayPurchaseVerifier,
+    ) = PlayPurchases(store, verifier).also { runBlocking { it.load() } }
 
     @Singleton
     @ApplicationScope
@@ -249,45 +291,9 @@ class ApplicationModule {
         PreferenceDrawerConfiguration(preferences)
 
     @Provides
-    fun providesFilterProvider(
-        filterDao: FilterDao,
-        tagDataDao: TagDataDao,
-        caldavDao: CaldavDao,
-        drawerConfiguration: DrawerConfiguration,
-        locationDao: LocationDao,
-        taskDao: TaskDao,
-        tasksPreferences: TasksPreferences,
-        purchaseState: PurchaseState,
-    ) = FilterProvider(
-        filterDao = filterDao,
-        tagDataDao = tagDataDao,
-        caldavDao = caldavDao,
-        configuration = drawerConfiguration,
-        locationDao = locationDao,
-        taskDao = taskDao,
-        tasksPreferences = tasksPreferences,
-        purchaseState = purchaseState,
-    )
-
-    @Provides
     @Singleton
     fun providesFileStorage(@ApplicationContext context: Context) =
         FileStorage(context.filesDir.absolutePath)
-
-    @Provides
-    @Singleton
-    fun providesVtodoCache(caldavDao: CaldavDao, fileStorage: FileStorage) =
-        VtodoCache(caldavDao, fileStorage)
-
-    @Provides
-    @Singleton
-    fun providesTagMetadataSync(
-        caldavDao: CaldavDao,
-        tagDataDao: org.tasks.data.dao.TagDataDao,
-        provider: org.tasks.caldav.CaldavClientProvider,
-        vtodoCache: VtodoCache,
-        tasksPreferences: TasksPreferences,
-    ) = TagMetadataSync(caldavDao, tagDataDao, provider, vtodoCache, tasksPreferences)
 
     @Provides
     @Singleton
@@ -303,17 +309,7 @@ class ApplicationModule {
 
     @Provides
     @Singleton
-    fun providesFilterPreferenceCodec(
-        filterDao: FilterDao,
-        tagDataDao: TagDataDao,
-        caldavDao: CaldavDao,
-        locationDao: LocationDao,
-    ) = FilterPreferenceCodec(
-        filterDao = filterDao,
-        tagDataDao = tagDataDao,
-        caldavDao = caldavDao,
-        locationDao = locationDao,
-    )
+    fun providesPendingTaskSaves(@ApplicationScope scope: CoroutineScope) = PendingTaskSaves(scope)
 
     @Provides
     fun providesPurchaseState(inventory: Inventory): PurchaseState = inventory
@@ -322,34 +318,11 @@ class ApplicationModule {
     fun providesCalendarHelper(gcalHelper: GCalHelper): CalendarHelper = gcalHelper
 
     @Provides
-    fun providesRepeatTaskHelper(
-        calendarHelper: CalendarHelper,
-        alarmService: AlarmService,
-        taskSaver: TaskSaver,
-    ) = RepeatTaskHelper(calendarHelper, alarmService, taskSaver)
-
-    @Provides
     fun providesSoundPlayer(
         @ApplicationContext context: Context,
         preferences: Preferences,
         notificationManager: org.tasks.notifications.NotificationManager,
     ): SoundPlayer = org.tasks.audio.AndroidSoundPlayer(context, preferences, notificationManager)
-
-    @Provides
-    fun providesTaskCompleter(
-        taskDao: TaskDao,
-        taskSaver: TaskSaver,
-        notifier: Notifier,
-        refreshBroadcaster: RefreshBroadcaster,
-        repeatTaskHelper: RepeatTaskHelper,
-        caldavDao: CaldavDao,
-        calendarHelper: CalendarHelper,
-        completionDao: CompletionDao,
-        soundPlayer: SoundPlayer,
-    ) = TaskCompleter(
-        taskDao, taskSaver, notifier, refreshBroadcaster, repeatTaskHelper,
-        caldavDao, calendarHelper, completionDao, soundPlayer,
-    )
 
     @Provides
     @Singleton
@@ -367,27 +340,6 @@ class ApplicationModule {
         tasksPreferences = tasksPreferences,
         purchaseState = purchaseState,
         refreshFlow = composeRefreshBroadcaster.refreshes,
-    )
-
-    @Provides
-    fun providesEtebaseSynchronizer(
-        caldavDao: CaldavDao,
-        dirtyDao: DirtyDao,
-        refreshBroadcaster: RefreshBroadcaster,
-        taskDeleter: TaskDeleter,
-        clientProvider: EtebaseClientProvider,
-        iCal: org.tasks.caldav.iCalendar,
-        vtodoCache: VtodoCache,
-        reporting: Reporting,
-    ): EtebaseSynchronizer = EtebaseSynchronizer(
-        caldavDao = caldavDao,
-        dirtyDao = dirtyDao,
-        refreshBroadcaster = refreshBroadcaster,
-        taskDeleter = taskDeleter,
-        clientProvider = clientProvider,
-        iCal = iCal,
-        vtodoCache = vtodoCache,
-        reporting = reporting,
     )
 
     @Provides
@@ -443,24 +395,86 @@ class ApplicationModule {
     )
 
     @Provides
+    @Singleton
+    fun providesKtorClientFactory(httpClientFactory: HttpClientFactory): KtorClientFactory =
+        OkHttpKtorClientFactory(httpClientFactory)
+
+    @Provides
     fun providesCaldavClientProvider(
         encryption: KeyStoreEncryption,
         tasksPreferences: TasksPreferences,
         environment: TasksServerEnvironment,
-        httpClientFactory: HttpClientFactory,
+        httpClientFactory: KtorClientFactory,
         tokenProvider: FcmTokenProvider,
-        inventory: Inventory,
+        storeSubscriptionProvider: StoreSubscriptionProvider?,
     ): CaldavClientProvider = CaldavClientProvider(
         encryption = encryption,
         tasksPreferences = tasksPreferences,
         environment = environment,
-        httpClientFactory = OkHttpKtorClientFactory(httpClientFactory),
+        httpClientFactory = httpClientFactory,
         tokenProvider = tokenProvider,
         subscriptionProvider = {
-            inventory.subscription.value?.let {
-                TasksBasicAuth.SubscriptionInfo(it.sku, it.purchaseToken)
+            storeSubscriptionProvider?.current?.let { info ->
+                info.purchaseToken?.let { TasksBasicAuth.SubscriptionInfo(info.sku, it) }
             }
         },
+    )
+
+    @Provides
+    @Singleton
+    fun providesSchemeRedirect(@ApplicationContext context: Context): SchemeRedirect =
+        SchemeRedirect(context)
+
+    @Provides
+    @Singleton
+    fun providesTasksOAuthClient(httpClientFactory: HttpClientFactory): TasksOAuthClient =
+        httpClientFactory.oauthClient(foreground = false)
+
+    @Provides
+    fun providesSignInHandler(
+        signIn: TasksOAuthSignIn,
+        googleAccountPicker: GoogleAccountPicker,
+        caldavDao: CaldavDao,
+        firebase: Firebase,
+        microsoftSignIn: MicrosoftSignIn,
+        foregroundActivity: ForegroundActivity,
+    ): SignInHandler = OAuthSignInHandler(
+        signIn = signIn,
+        oauthPlatforms = setOf(Platform.TASKS_ORG),
+        platformSignIns = mapOf(
+            Platform.GOOGLE_TASKS to DeviceGoogleTasksSignIn(
+                googleAccountPicker = googleAccountPicker,
+                caldavDao = caldavDao,
+                analytics = firebase,
+                authorizedOnAccountChosen = true,
+            ),
+            Platform.MICROSOFT to microsoftSignIn.from(foregroundActivity::awaitResumed),
+        ),
+    )
+
+    @Provides
+    @Singleton
+    fun providesTasksOAuthSignIn(
+        caldavDao: CaldavDao,
+        encryption: KeyStoreEncryption,
+        environment: TasksServerEnvironment,
+        clientProvider: CaldavClientProvider,
+        redirect: SchemeRedirect,
+        httpClientFactory: HttpClientFactory,
+        purchaseClaim: PurchaseClaim,
+        pushTokenManager: PushTokenManager,
+        firebase: Firebase,
+        accountData: TasksAccountDataRepository,
+    ): TasksOAuthSignIn = httpClientFactory.tasksOAuthSignIn(
+        caldavDao = caldavDao,
+        encryption = encryption,
+        serverEnvironment = environment,
+        clientFactory = clientProvider,
+        purchaseClaim = purchaseClaim,
+        pushTokenManager = pushTokenManager,
+        analytics = firebase,
+        redirect = redirect,
+        accountData = accountData,
     )
 
     @Provides
@@ -478,18 +492,6 @@ class ApplicationModule {
         AlarmCalculator(Random())
 
     @Provides
-    fun providesAlarmService(
-        alarmDao: AlarmDao,
-        taskDao: TaskDao,
-        dirtyDao: DirtyDao,
-        refreshBroadcaster: RefreshBroadcaster,
-        notifier: Notifier,
-        alarmCalculator: AlarmCalculator,
-        preferences: AppPreferences,
-    ): AlarmService =
-        AlarmService(alarmDao, taskDao, dirtyDao, refreshBroadcaster, notifier, alarmCalculator, preferences)
-
-    @Provides
     @Singleton
     fun providesBackgroundWork(workManager: WorkManager): BackgroundWork = workManager
 
@@ -503,64 +505,36 @@ class ApplicationModule {
     ) = BlogFeedChecker(httpClientFactory, tasksPreferences, appPreferences, crashReporting)
 
     @Provides
-    fun providesTaskMover(
-        taskDao: TaskDao,
-        caldavDao: CaldavDao,
-        googleTaskDao: GoogleTaskDao,
-        dirtyDao: DirtyDao,
-        preferences: Preferences,
-        refreshBroadcaster: RefreshBroadcaster,
-        taskDeleter: TaskDeleter,
-    ) = org.tasks.data.TaskMover(
-        taskDao = taskDao,
-        caldavDao = caldavDao,
-        googleTaskDao = googleTaskDao,
-        dirtyDao = dirtyDao,
-        appPreferences = preferences,
-        refreshBroadcaster = refreshBroadcaster,
-        taskDeleter = taskDeleter,
-    )
+    fun providesNewListAccounts(impl: TasksNewListAccounts): NewListAccounts = impl
+
+    @Provides
+    fun providesTagMetadataEditor(impl: TagMetadataSync): TagMetadataEditor = impl
+
+    @Provides
+    fun providesListManager(impl: org.tasks.api.ApiListManager): org.tasks.api.ListManager = impl
+
+    @Provides
+    fun providesCaldavClientFactory(provider: CaldavClientProvider): org.tasks.caldav.CaldavClientFactory = provider
+
+    @Provides
+    fun providesPaymentRequiredClaim(
+        stripePurchases: dagger.Lazy<StripePurchases>,
+    ) = PaymentRequiredClaim { stripePurchases.get().claimForPaymentRequired() }
 
     @Provides
     @Singleton
-    fun providesTaskSaver(
-        taskDao: TaskDao,
-        refreshBroadcaster: RefreshBroadcaster,
-        notifier: Notifier,
-        locationService: LocationService,
-        timerPlugin: TimerPlugin,
-        backgroundWork: BackgroundWork,
-        caldavDao: CaldavDao,
-    ) = TaskSaver(taskDao, refreshBroadcaster, notifier, locationService, timerPlugin, backgroundWork, caldavDao)
-
-    @Provides
-    fun providesTimerPlugin(
-        notifier: Notifier,
-        taskDao: TaskDao,
-    ) = TimerPlugin(notifier, taskDao)
-
-    @Provides
-    fun providesCaldavSynchronizer(
-        caldavDao: CaldavDao,
-        dirtyDao: DirtyDao,
-        refreshBroadcaster: RefreshBroadcaster,
-        taskDeleter: org.tasks.service.TaskDeleter,
-        reporting: org.tasks.analytics.Reporting,
-        provider: org.tasks.caldav.CaldavClientProvider,
-        iCal: org.tasks.caldav.iCalendar,
-        principalDao: org.tasks.data.dao.PrincipalDao,
-        vtodoCache: VtodoCache,
-        accountDataRepository: org.tasks.caldav.TasksAccountDataRepository,
-        tagMetadataSync: TagMetadataSync,
-    ) = org.tasks.caldav.CaldavSynchronizer(
-        caldavDao, dirtyDao, refreshBroadcaster, taskDeleter, reporting,
-        provider, iCal, principalDao, vtodoCache, accountDataRepository, tagMetadataSync,
-    )
-
-    @Provides
     fun providesMicrosoftClientProvider(
+        @ApplicationContext context: Context,
         httpClientFactory: HttpClientFactory,
-    ): MicrosoftClientProvider = httpClientFactory
+        caldavDao: CaldavDao,
+        tokenProvider: MicrosoftTokenProvider,
+    ): MicrosoftClientProvider = AndroidMicrosoftClientProvider(
+        context = context,
+        okHttpClientFactory = httpClientFactory,
+        caldavDao = caldavDao,
+        tokens = tokenProvider,
+        logLevel = if (BuildConfig.DEBUG) LogLevel.ALL else LogLevel.HEADERS,
+    )
 
     @Provides
     fun providesMicrosoftSynchronizer(
@@ -593,27 +567,6 @@ class ApplicationModule {
         vtodoCache = vtodoCache,
         createTask = { taskCreator.createWithValues("") },
         setDefaultList = { defaultFilterProvider.defaultList = it },
-    )
-
-    @Provides
-    fun providesICalendar(
-        tagDataDao: TagDataDao,
-        preferences: AppPreferences,
-        locationDao: LocationDao,
-        geocoder: Geocoder,
-        locationService: LocationService,
-        tagDao: TagDao,
-        taskDao: TaskDao,
-        dirtyDao: DirtyDao,
-        taskSaver: TaskSaver,
-        caldavDao: CaldavDao,
-        alarmDao: AlarmDao,
-        alarmService: AlarmService,
-        vtodoCache: VtodoCache,
-        notifier: Notifier,
-    ) = org.tasks.caldav.iCalendar(
-        tagDataDao, preferences, locationDao, geocoder, locationService,
-        tagDao, taskDao, dirtyDao, taskSaver, caldavDao, alarmDao, alarmService, vtodoCache, notifier,
     )
 
     @Provides
@@ -652,10 +605,6 @@ class ApplicationModule {
 
     @Provides
     @Singleton
-    fun providesApiQueryEngine(database: Database) = org.tasks.api.ApiQueryEngine(database)
-
-    @Provides
-    @Singleton
     fun providesApiListManager(
         caldavDao: CaldavDao,
         taskDeleter: TaskDeleter,
@@ -673,101 +622,12 @@ class ApplicationModule {
     )
 
     @Provides
-    @Singleton
-    fun providesApiWriter(
-        apiDao: org.tasks.data.dao.ApiDao,
-        taskDao: TaskDao,
-        caldavDao: CaldavDao,
-        tagDao: TagDao,
-        tagDataDao: TagDataDao,
-        alarmDao: AlarmDao,
-        locationDao: LocationDao,
-        taskFactory: org.tasks.api.ApiTaskFactory,
-        taskSaver: TaskSaver,
-        taskCompleter: TaskCompleter,
-        taskMover: org.tasks.data.TaskMover,
-        taskDeleter: TaskDeleter,
-        alarmService: AlarmService,
-        locationService: LocationService,
-        listManager: org.tasks.api.ApiListManager,
-        tagMetadataSync: TagMetadataSync,
-    ) = org.tasks.api.ApiWriter(
-        apiDao = apiDao,
-        taskDao = taskDao,
-        caldavDao = caldavDao,
-        tagDao = tagDao,
-        tagDataDao = tagDataDao,
-        alarmDao = alarmDao,
-        locationDao = locationDao,
-        taskFactory = taskFactory,
-        taskSaver = taskSaver,
-        taskCompleter = taskCompleter,
-        taskMover = taskMover,
-        taskDeleter = taskDeleter,
-        alarmService = alarmService,
-        locationService = locationService,
-        listManager = listManager,
-        tagMetadataEditor = tagMetadataSync,
-    )
-
-    @Provides
     fun providesTaskCleanup(impl: AndroidCleanup): TaskCleanup = impl
-
-    @Provides
-    fun providesTaskDeleter(
-        deletionDao: DeletionDao,
-        taskDao: TaskDao,
-        caldavDao: CaldavDao,
-        refreshBroadcaster: RefreshBroadcaster,
-        vtodoCache: VtodoCache,
-        tasksPreferences: TasksPreferences,
-        taskCleanup: TaskCleanup,
-    ) = TaskDeleter(deletionDao, taskDao, caldavDao, refreshBroadcaster, vtodoCache, tasksPreferences, taskCleanup)
-
-    @Provides
-    fun providesTaskMigrator(
-        clientProvider: org.tasks.caldav.CaldavClientProvider,
-        caldavDao: CaldavDao,
-        syncAdapters: org.tasks.sync.SyncAdapters,
-        taskDeleter: TaskDeleter,
-    ) = org.tasks.service.TaskMigrator(clientProvider, caldavDao, syncAdapters, taskDeleter)
-
-    @Provides
-    @Singleton
-    fun providesTasksServerEnvironment(
-        tasksPreferences: TasksPreferences,
-    ) = TasksServerEnvironment(
-        tasksPreferences = tasksPreferences,
-    )
-
-    @Provides
-    @Singleton
-    fun providesTasksAccountDataRepository(
-        provider: CaldavClientProvider,
-        caldavDao: CaldavDao,
-        tasksPreferences: TasksPreferences,
-    ) = TasksAccountDataRepository(provider, caldavDao, tasksPreferences)
 
     @Provides
     fun providesPebbleRefresher(
         @ApplicationContext context: Context,
     ) = PebbleRefresher(context)
-
-    @Provides
-    @Singleton
-    fun providesCaldavListCache(caldavDao: CaldavDao) = CaldavListCache(caldavDao)
-
-    @Provides
-    @Singleton
-    fun providesHeaderFormatter(caldavLists: CaldavListCache) = HeaderFormatter(caldavLists)
-
-    @Provides
-    @Singleton
-    fun providesChipDataProvider(
-        caldavLists: CaldavListCache,
-        tagDataDao: TagDataDao,
-        refreshBroadcaster: RefreshBroadcaster,
-    ) = ChipDataProvider(caldavLists, tagDataDao, refreshBroadcaster)
 
     @Provides
     fun providesWatchServiceLogic(

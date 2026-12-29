@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.tasks.compose.TasksBasicAlertDialog
 import org.tasks.kmp.languageDisplayName
 import org.tasks.locale.SUPPORTED_LANGUAGE_TAGS
 import org.tasks.viewmodel.LookAndFeelViewModel
@@ -79,7 +79,6 @@ fun LookAndFeelContent(
         launcherColor = viewModel.launcherColor,
         showLauncherIcon = viewModel.showLauncherIcon,
         showLanguage = viewModel.showLanguage,
-        showMarkdown = viewModel.showMarkdown,
         markdownEnabled = viewModel.settings.markdown,
         openLastViewedList = viewModel.settings.openLastViewedList,
         defaultFilterName = viewModel.defaultFilterName,
@@ -187,7 +186,7 @@ private fun ChoiceDialog(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BasicAlertDialog(onDismissRequest = onDismiss) {
+    TasksBasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

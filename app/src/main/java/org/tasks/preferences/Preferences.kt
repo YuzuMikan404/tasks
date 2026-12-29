@@ -13,13 +13,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
-import com.todoroo.andlib.utility.AndroidUtilities
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.todoroo.astrid.activity.BeastModePreferences
 import com.todoroo.astrid.core.SortHelper
 import org.tasks.BuildConfig
 import org.tasks.R
 import org.tasks.Strings.isNullOrEmpty
-import org.tasks.billing.Purchase
 import org.tasks.data.entity.Alarm
 import org.tasks.compose.pickers.QuickPickTimes
 import org.tasks.data.entity.Task
@@ -40,6 +44,8 @@ class Preferences @JvmOverloads constructor(
     private val prefs: SharedPreferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     private val notificationDefaults = NotificationSettings()
+
+    private val persistentReminderSupport = PersistentReminderSupport(context)
 
     private val drawerDefaults = DrawerSettings()
 
@@ -86,10 +92,7 @@ class Preferences @JvmOverloads constructor(
         get() = getMillisOfDayPref(R.string.p_rmd_quietEnd, notificationDefaults.quietHoursEnd)
 
     override suspend fun notificationSettings() = NotificationSettings(
-        persistentNotifications = getBoolean(
-            R.string.p_rmd_persistent,
-            notificationDefaults.persistentNotifications
-        ),
+        persistentNotifications = usePersistentReminders(),
         wearableNotifications = getBoolean(
             R.string.p_wearable_notifications,
             notificationDefaults.wearableNotifications
@@ -207,6 +210,27 @@ class Preferences @JvmOverloads constructor(
         languageTag = null,
     )
 
+    override fun lookAndFeelChanges(): Flow<LookAndFeelSettings> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(Unit) }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        trySend(Unit)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+        .conflate()
+        .map { lookAndFeelSettings() }
+        .distinctUntilChanged()
+
+    override suspend fun lastViewedList(): String? = getStringValue(R.string.p_last_viewed_list)
+
+    override suspend fun setLastViewedList(value: String?) =
+        setString(R.string.p_last_viewed_list, value)
+
+    override suspend fun localListBannerDismissed() =
+        getBoolean(R.string.p_local_list_banner_dismissed, false)
+
+    override suspend fun setLocalListBannerDismissed() =
+        setBoolean(R.string.p_local_list_banner_dismissed, true)
+
     override suspend fun setTheme(value: Int) = setInt(R.string.p_theme, value)
 
     override suspend fun setThemeColor(value: Int) = setInt(R.string.p_theme_color, value)
@@ -232,26 +256,6 @@ class Preferences @JvmOverloads constructor(
 
     val dateShortcutEvening: Int
         get() = getMillisPerDayPref(R.string.p_date_shortcut_evening, R.integer.default_evening)
-
-    val purchases: List<Purchase>
-        get() = try {
-            getStringSet(R.string.p_purchases).map(::Purchase)
-        } catch (e: Exception) {
-            Timber.e(e)
-            emptyList()
-        }
-
-    fun setPurchases(purchases: Collection<Purchase>) {
-        setPurchases(purchases.map(Purchase::toJson).toHashSet())
-    }
-
-    private fun setPurchases(set: HashSet<String>) {
-        try {
-            setStringSet(R.string.p_purchases, set)
-        } catch (e: Exception) {
-            Timber.e(e)
-        }
-    }
 
     val dateShortcutNight: Int
         get() = getMillisPerDayPref(R.string.p_date_shortcut_night, R.integer.default_night)
@@ -319,8 +323,22 @@ class Preferences @JvmOverloads constructor(
     }
 
     fun reset() {
+        val preserved = PRESERVED_ON_RESET
+            .map { context.getString(it) }
+            .mapNotNull { key -> prefs.all[key]?.let { key to it } }
         clear()
         setDefaults()
+        prefs.edit().apply {
+            preserved.forEach { (key, value) ->
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                }
+            }
+        }.apply()
     }
 
     fun getStringValue(keyResource: Int): String? = getStringValue(context.getString(keyResource))
@@ -536,16 +554,6 @@ class Preferences @JvmOverloads constructor(
         editor.apply()
     }
 
-    fun setLongIfGreater(key: String, value: Long, defValue: Long = 0L): Boolean =
-            synchronized(longUpdateLock) {
-                if (prefs.getLong(key, defValue) < value) {
-                    setLong(key, value)
-                    true
-                } else {
-                    false
-                }
-            }
-
     fun clear(key: String?) {
         Timber.d("Clearing $key")
         val editor = prefs.edit()
@@ -674,6 +682,12 @@ class Preferences @JvmOverloads constructor(
         editor.apply()
     }
 
+    fun remove(keys: Collection<String>) {
+        val editor = prefs.edit()
+        keys.forEach { editor.remove(it) }
+        editor.apply()
+    }
+
     fun removeByPrefix(prefix: String) {
         val editor = prefs.edit()
         prefs.all.keys
@@ -684,11 +698,13 @@ class Preferences @JvmOverloads constructor(
 
     fun bundleNotifications(): Boolean = getBoolean(R.string.p_bundle_notifications, true)
 
+    internal fun persistentRemindersAvailable(): Boolean = persistentReminderSupport.isAvailable()
+
     fun usePersistentReminders(): Boolean =
-            AndroidUtilities.preUpsideDownCake() && getBoolean(R.string.p_rmd_persistent, true)
+        getBoolean(R.string.p_rmd_persistent, true) && persistentRemindersAvailable()
 
     fun useSwipeToSnooze(): Boolean =
-            getBoolean(R.string.p_rmd_swipe_to_snooze_enabled, false)
+            getBoolean(R.string.p_rmd_swipe_to_snooze_enabled, false) && !usePersistentReminders()
 
     fun swipeToSnoozeIntervalMS(): Long =
         TimeUnit.MINUTES.toMillis(
@@ -707,7 +723,7 @@ class Preferences @JvmOverloads constructor(
     fun <T> getPrefs(c: Class<T>): Map<String, T> =
         prefs.all.filter { (_, value) -> c.isInstance(value) } as Map<String, T>
 
-    val isPerListSortEnabled: Boolean
+    override val isPerListSortEnabled: Boolean
         get() = getBoolean(R.string.p_per_list_sort, false)
 
     override var isManualSort: Boolean
@@ -848,9 +864,15 @@ class Preferences @JvmOverloads constructor(
     }
 
     companion object {
-        private val longUpdateLock = Any()
-
         private fun getSharedPreferencesName(context: Context): String =
                 context.packageName + "_preferences"
+
+        private val PRESERVED_ON_RESET = intArrayOf(
+            R.string.p_current_version,
+            R.string.p_install_version,
+            R.string.p_install_date,
+            R.string.p_device_install_version,
+            R.string.p_collect_statistics,
+        )
     }
 }

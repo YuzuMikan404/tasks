@@ -7,6 +7,7 @@ package com.todoroo.astrid.repeats
 
 import co.touchlab.kermit.Logger
 import com.todoroo.astrid.alarms.AlarmService
+import jakarta.inject.Inject
 import org.tasks.calendars.CalendarHelper
 import org.tasks.data.TaskSaver
 import org.tasks.data.createDueDate
@@ -14,6 +15,7 @@ import org.tasks.data.entity.Alarm
 import org.tasks.data.entity.Alarm.Companion.TYPE_SNOOZE
 import org.tasks.data.entity.Task
 import org.tasks.data.entity.Task.RepeatFrom
+import org.tasks.data.setDueDateAdjustingHideUntil
 import org.tasks.data.setRecurrence
 import org.tasks.date.DateTimeUtils.newDateTime
 import org.tasks.repeats.ByDay
@@ -27,13 +29,14 @@ import org.tasks.time.ONE_HOUR
 import org.tasks.time.ONE_MINUTE
 import org.tasks.time.ONE_SECOND
 import org.tasks.time.ONE_WEEK
+import org.tasks.time.shiftFollowingDueDate
 
 private const val TAG = "RepeatTaskHelper"
 
 private val SUBDAY_FREQUENCIES =
     setOf(Frequency.SECONDLY, Frequency.MINUTELY, Frequency.HOURLY)
 
-class RepeatTaskHelper(
+class RepeatTaskHelper @Inject constructor(
     private val calendarHelper: CalendarHelper,
     private val alarmService: AlarmService,
     private val taskSaver: TaskSaver,
@@ -68,8 +71,12 @@ class RepeatTaskHelper(
         task.reminderLast = 0L
         task.reminderDismissed = 0L
         task.completionDate = 0L
+        task.status = Task.Status.NEEDS_ACTION
         val oldDueDate = task.dueDate
-        task.setDueDateAdjustingHideUntil(newDueDate)
+        task.setDueDateAdjustingHideUntil(
+            newDueDate,
+            shiftWithinDay = rrule.frequency in SUBDAY_FREQUENCIES,
+        )
         calendarHelper.rescheduleRepeatingTask(task)
         taskSaver.save(task, original)
         val previousDueDate = oldDueDate.takeIf { it > 0 } ?: computePreviousDueDate(task)
@@ -77,15 +84,21 @@ class RepeatTaskHelper(
         return true
     }
 
-    suspend fun undoRepeat(task: Task, oldDueDate: Long) {
+    suspend fun undoRepeat(task: Task, oldDueDate: Long, oldStatus: Int = Task.Status.NEEDS_ACTION) {
         val original = task.copy()
         if (task.completionDate > 0) {
             task.completionDate = 0
             taskSaver.save(task, original)
             return
         }
+        task.status = oldStatus
+        val recurrence = task.recurrence?.takeIf { it.isNotBlank() }
+        if (recurrence == null) {
+            taskSaver.save(task, original)
+            return
+        }
         try {
-            val recur = Recur.parse(task.recurrence!!)
+            val recur = Recur.parse(recurrence)
             val count = recur.count
             task.setRecurrence(if (count != null && count > 0) recur.copy(count = count + 1) else recur)
             val newDueDate = task.dueDate
@@ -94,7 +107,8 @@ class RepeatTaskHelper(
                     oldDueDate
                 } else {
                     newDueDate - (computeNextDueDate(task, task.recurrence!!, false) - newDueDate)
-                }
+                },
+                shiftWithinDay = recur.frequency in SUBDAY_FREQUENCIES,
             )
             rescheduleAlarms(task.id, newDueDate, task.dueDate)
         } catch (e: IllegalArgumentException) {
@@ -111,7 +125,7 @@ class RepeatTaskHelper(
             .filter { it.type != TYPE_SNOOZE }
             .map {
                 if (it.type == Alarm.TYPE_DATE_TIME) {
-                    it.copy(time = it.time + newDueDate - oldDueDate)
+                    it.copy(time = it.time.shiftFollowingDueDate(oldDueDate, newDueDate))
                 } else {
                     it
                 }
@@ -234,10 +248,11 @@ class RepeatTaskHelper(
                 var startDate = if (task.isCompleted) newDateTime(task.completionDate) else newDateTime()
                 if (task.hasDueTime() && frequency !in SUBDAY_FREQUENCIES) {
                     val dueDate = newDateTime(task.dueDate)
-                    startDate = startDate
-                            .withHourOfDay(dueDate.hourOfDay)
-                            .withMinuteOfHour(dueDate.minuteOfHour)
-                            .withSecondOfMinute(dueDate.secondOfMinute)
+                    startDate = startDate.withTimeOfDay(
+                        dueDate.hourOfDay,
+                        dueDate.minuteOfHour,
+                        dueDate.secondOfMinute,
+                    )
                 }
                 startDate
             } else {

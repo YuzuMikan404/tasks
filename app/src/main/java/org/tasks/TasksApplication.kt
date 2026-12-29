@@ -33,20 +33,25 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.tasks.analytics.Firebase
 import org.tasks.billing.Inventory
 import org.tasks.caldav.CaldavClient
+import org.tasks.data.dao.DirtyDao
 import org.tasks.fcm.PushTokenManager
+import org.tasks.injection.startKoinOverHilt
 import org.tasks.jobs.WorkManager
 import org.tasks.location.LocationService
+import org.tasks.notifications.NotificationManager.Companion.createMiscellaneousNotificationChannel
 import org.tasks.opentasks.OpenTaskContentObserver
 import org.tasks.pebble.PebbleService
 import org.tasks.preferences.Preferences
 import org.tasks.preferences.TasksPreferences
 import org.tasks.receivers.ExternalRefreshWork
 import org.tasks.scheduling.NotificationSchedulerWork
+import org.tasks.service.UpgradeState
 import org.tasks.sync.SyncAdapters
 import org.tasks.sync.SyncSource
 import org.tasks.themes.ThemeBase
@@ -64,12 +69,15 @@ class TasksApplication : Application(), Configuration.Provider {
     @Inject lateinit var tasksPreferences: TasksPreferences
     @Inject lateinit var buildSetup: BuildSetup
     @Inject lateinit var inventory: Inventory
+    @Inject lateinit var foregroundActivity: ForegroundActivity
     @Inject lateinit var localBroadcastManager: LocalBroadcastManager
     @Inject lateinit var upgrader: Lazy<Upgrader>
+    @Inject lateinit var upgradeState: UpgradeState
     @Inject lateinit var workManager: Lazy<WorkManager>
     @Inject lateinit var locationService: Lazy<LocationService>
     @Inject lateinit var contentObserver: Lazy<OpenTaskContentObserver>
     @Inject lateinit var syncAdapters: Lazy<SyncAdapters>
+    @Inject lateinit var dirtyDao: Lazy<DirtyDao>
     @Inject lateinit var firebase: Firebase
     @Inject lateinit var pebbleService: PebbleService
     @Inject lateinit var pushTokenManager: Lazy<PushTokenManager>
@@ -78,6 +86,8 @@ class TasksApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(foregroundActivity)
+        startKoinOverHilt()
         syncComposeResourceLocale()
         buildSetup.setup()
         val defaultExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -86,9 +96,10 @@ class TasksApplication : Application(), Configuration.Provider {
             defaultExceptionHandler?.uncaughtException(thread, throwable) ?: throw throwable
         }
         upgrade()
+        createMiscellaneousNotificationChannel()
         ThemeBase.getThemeBase(preferences, inventory, null).setDefaultNightMode()
         localBroadcastManager.registerRefreshReceiver(RefreshBroadcastReceiver())
-        inventory.subscription.observeForever { firebase.setSku(it?.sku) }
+        scope.launch { inventory.subscription.collect { firebase.setSku(it?.sku) } }
         backgroundWork()
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
@@ -103,7 +114,9 @@ class TasksApplication : Application(), Configuration.Provider {
                 override fun onPause(owner: LifecycleOwner) {
                     Timber.d("Application.onPause")
                     owner.lifecycle.coroutineScope.launch {
-                        workManager.get().startEnqueuedSync()
+                        if (dirtyDao.get().hasDirtyTasks().first()) {
+                            workManager.get().sync(SyncSource.APP_BACKGROUND)
+                        }
                     }
                 }
             }
@@ -128,17 +141,14 @@ class TasksApplication : Application(), Configuration.Provider {
             }
         }
 
-        // invoke upgrade service
-        if (lastVersion != currentVersion) {
-            upgrader.get().upgrade(lastVersion, currentVersion)
-            scope.launch {
+        val upgrading = lastVersion != currentVersion
+        upgradeState.launch(scope, upgrading) {
+            tasksPreferences.resetSyncState()
+            if (upgrading) {
+                upgrader.get().upgrade(lastVersion, currentVersion)
                 preferences.setDefaults()
-                withContext(Dispatchers.Main) {
-                    firebase.registerPrefChangeListener()
-                }
+                localBroadcastManager.broadcastRefresh()
             }
-        } else {
-            firebase.registerPrefChangeListener()
         }
     }
 
@@ -176,9 +186,11 @@ class TasksApplication : Application(), Configuration.Provider {
     }
 
     private fun backgroundWork() = scope.launch {
-        tasksPreferences.set(TasksPreferences.syncOngoing, false)
-        tasksPreferences.set(TasksPreferences.syncOngoingAndroid, false)
-        tasksPreferences.set(TasksPreferences.syncSource, SyncSource.NONE.name)
+        upgradeState.awaitReady("backgroundWork")
+        Timber.d("Starting background work")
+        withContext(Dispatchers.Main) {
+            firebase.registerPrefChangeListener()
+        }
         inventory.updateTasksAccount()
         NotificationSchedulerWork.enqueueWork(context)
         workManager.get().apply {
@@ -193,6 +205,7 @@ class TasksApplication : Application(), Configuration.Provider {
         CaldavClient.registerFactories()
         pushTokenManager.get().registerTokenForAllAccounts()
         pebbleService.register()
+        Timber.d("Background work started")
     }
 
     override val workManagerConfiguration: Configuration
@@ -253,6 +266,7 @@ private fun logExitReasons(exitReasons: List<ApplicationExitInfo>) {
     }
 }
 
+@Suppress("DEPRECATION")
 private fun Int.toTrimLevelString() = when (this) {
     ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> "COMPLETE"
     ComponentCallbacks2.TRIM_MEMORY_MODERATE -> "MODERATE"

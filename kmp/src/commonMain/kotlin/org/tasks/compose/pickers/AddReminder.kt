@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,12 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -55,6 +52,7 @@ import org.tasks.compose.CustomDialog
 import org.tasks.compose.DialogRow
 import org.tasks.compose.DialogTextButton
 import org.tasks.compose.PlatformBackHandler
+import org.tasks.compose.TasksAlertDialog
 import org.tasks.data.entity.Alarm
 import org.tasks.data.entity.Alarm.Companion.TYPE_DATE_TIME
 import org.tasks.data.entity.Alarm.Companion.TYPE_GEO_ENTER
@@ -64,6 +62,7 @@ import org.tasks.data.entity.Alarm.Companion.TYPE_REL_END
 import org.tasks.data.entity.Alarm.Companion.TYPE_REL_START
 import org.tasks.data.entity.Alarm.Companion.TYPE_SNOOZE
 import org.tasks.data.entity.Alarm.Companion.whenStarted
+import org.tasks.kmp.org.tasks.compose.ShowKeyboard
 import org.tasks.previews.PREVIEW_NIGHT_MODE
 import org.tasks.reminders.ReminderControlSetViewModel.ViewState
 import org.tasks.reminders.repeatString
@@ -146,7 +145,7 @@ fun AddRandomReminderDialog(
     }
 
     PlatformBackHandler(enabled = true, onBack = cancelDialog)
-    AlertDialog(
+    TasksAlertDialog(
         onDismissRequest = cancelDialog,
         text = {
             AddRandomReminder(
@@ -184,7 +183,7 @@ fun AddCustomReminderDialog(
 
     if (!showRecurringDialog) {
         PlatformBackHandler(enabled = true, onBack = cancelDialog)
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = cancelDialog,
             text = {
                 AddCustomReminder(
@@ -234,7 +233,7 @@ fun AddRepeatReminderDialog(
     }
 
     PlatformBackHandler(enabled = true, onBack = closeDialog)
-    AlertDialog(
+    TasksAlertDialog(
         onDismissRequest = closeDialog,
         text = {
             AddRecurringReminder(
@@ -598,17 +597,6 @@ fun AddAlarmDialog(
                 dismiss()
             }
         }
-    }
-}
-
-@Composable
-fun ShowKeyboard(visible: Boolean, focusRequester: FocusRequester) {
-    val keyboardController = LocalSoftwareKeyboardController.current
-    LaunchedEffect(visible) {
-        focusRequester.freeFocus()
-        withFrameNanos { }
-        focusRequester.requestFocus()
-        keyboardController?.show()
     }
 }
 

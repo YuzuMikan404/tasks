@@ -1,6 +1,8 @@
 package org.tasks.compose.drawer
 
 import org.tasks.themes.TasksIcons
+import org.tasks.compose.highlighted
+import org.tasks.data.db.SearchTerms
 import org.tasks.compose.components.SymbolIcon
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -124,6 +126,7 @@ fun TaskListDrawer(
     onExpandDrawer: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     searchButtonInset: Dp = 16.dp,
+    showSearchButton: Boolean = true,
 ) {
     // The query lives in the view model, not here. Where the sidebar is pinned to a rail the modal
     // sheet's copy of this drawer is composed alongside the sidebar's, and a local copy let the two
@@ -131,7 +134,7 @@ fun TaskListDrawer(
     // the sidebar showing a query the view model had already thrown away - over results that never
     // refreshed again, because a blank query is not searched for. Reading it from the one place it
     // is written means clearing it clears every copy at once.
-    val query = drawerState.menuQuery
+    val query = if (showSearchButton) drawerState.menuQuery else ""
 
     // Open because this copy was asked to open it, or because there is a query to show. Both copies
     // filter by the same query, so a copy that mounts into a search already in progress has to show
@@ -156,7 +159,8 @@ fun TaskListDrawer(
     val systemBarPadding = WindowInsets.systemBars.asPaddingValues()
     val bottomNavPadding = systemBarPadding.calculateBottomPadding()
     val topGutter = systemBarPadding.calculateTopPadding() + searchButtonInset
-    val bottomGutter = searchButtonInset + SearchButtonSize + SearchButtonGap + bottomNavPadding
+    val bottomGutter = searchButtonInset + bottomNavPadding +
+            if (showSearchButton) SearchButtonSize + SearchButtonGap else 0.dp
     Box(
         modifier = Modifier
             .testTag(TestTags.NAVIGATION_DRAWER)
@@ -221,7 +225,7 @@ fun TaskListDrawer(
             }
         }
         AnimatedVisibility(
-            visible = expanded,
+            visible = expanded && showSearchButton,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -333,6 +337,7 @@ fun FilterItem(
     modifier: Modifier = Modifier,
     item: DrawerItem.Filter,
     expanded: Boolean = true,
+    highlight: SearchTerms? = null,
     onClick: () -> Unit,
 ) {
     val tooltipState = rememberTooltipState()
@@ -394,7 +399,7 @@ fun FilterItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = item.title,
+                    text = highlighted(item.title, highlight),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f).padding(end = 8.dp),

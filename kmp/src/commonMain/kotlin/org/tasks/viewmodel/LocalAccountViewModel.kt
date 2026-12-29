@@ -1,5 +1,6 @@
 package org.tasks.viewmodel
 
+import org.tasks.data.dao.tasksOrgAccount
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -30,11 +32,14 @@ open class LocalAccountViewModel(
     private val accountId = MutableStateFlow<Long?>(null)
     val displayName = MutableStateFlow("")
     val nameError = MutableStateFlow<String?>(null)
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val account: StateFlow<CaldavAccount?> = accountId
         .filterNotNull()
         .flatMapLatest { caldavDao.watchAccount(it) }
+        .onEach { _loaded.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,8 +53,30 @@ open class LocalAccountViewModel(
         current != null && name.trim() != (current.name ?: "")
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private var seededAccountId: Long? = null
+
+    init {
+        viewModelScope.launch {
+            account.filterNotNull().collect { row ->
+                if (seededAccountId != row.id) {
+                    seedFrom(row)
+                }
+            }
+        }
+    }
+
+    fun setAccountId(id: Long) {
+        accountId.value = id
+    }
+
     fun setAccount(account: CaldavAccount) {
+        seedFrom(account)
         accountId.value = account.id
+    }
+
+    private fun seedFrom(account: CaldavAccount) {
+        seededAccountId = account.id
+        _loaded.value = true
         displayName.value = account.name.orEmpty()
         nameError.value = null
     }
@@ -90,9 +117,7 @@ open class LocalAccountViewModel(
             onPurchaseRequired()
             return false
         }
-        val tasksAccount = caldavDao
-            .getAccounts(CaldavAccount.TYPE_TASKS)
-            .firstOrNull()
+        val tasksAccount = caldavDao.tasksOrgAccount()
         if (tasksAccount == null) {
             onSignInRequired()
             return false
@@ -103,10 +128,7 @@ open class LocalAccountViewModel(
     fun confirmMigration(onComplete: () -> Unit) {
         val localAccount = account.value ?: return
         viewModelScope.launch {
-            val tasksAccount = caldavDao
-                .getAccounts(CaldavAccount.TYPE_TASKS)
-                .firstOrNull()
-                ?: return@launch
+            val tasksAccount = caldavDao.tasksOrgAccount() ?: return@launch
             backgroundWork.migrateLocalTasks(localAccount, tasksAccount)
             onComplete()
         }

@@ -17,14 +17,31 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import org.tasks.AppStore
 import org.tasks.PlatformConfiguration
+import org.tasks.R
+import org.tasks.analytics.Firebase
+import org.tasks.analytics.logCloudOnboarding
 import org.tasks.auth.TasksServerEnvironment
+import org.tasks.billing.BillingProvider
 import org.tasks.billing.DesktopLinkService
 import org.tasks.billing.DesktopLinkServiceImpl
 import org.tasks.billing.GooglePlayQrScanner
+import org.tasks.billing.HiltPlayStoreBillingProvider
+import org.tasks.billing.PlayBilling
+import org.tasks.billing.PlayBillingClient
+import org.tasks.billing.PlayPurchaseStore
+import org.tasks.billing.PlayPurchaseVerifier
+import org.tasks.billing.PlayPurchases
+import org.tasks.billing.PlaySignatureVerifier
+import org.tasks.billing.PlaySubscriptionProvider
+import org.tasks.billing.PreferencesPlayPurchaseStore
 import org.tasks.billing.QrScanner
-import org.tasks.billing.SubscriptionProvider
+import org.tasks.billing.StoreBillingProvider
+import org.tasks.billing.StoreSubscriptionProvider
+import org.tasks.billing.maybeTriggerCloudOnboarding
+import org.tasks.data.dao.CaldavDao
 import org.tasks.extensions.wearDataLayerRegistry
 import org.tasks.http.HttpClientFactory
+import org.tasks.jobs.WorkManager
 import org.tasks.location.Geocoder
 import org.tasks.location.GeocoderMapbox
 import org.tasks.location.GoogleMapFragment
@@ -34,13 +51,70 @@ import org.tasks.location.LocationServiceGooglePlay
 import org.tasks.location.MapFragment
 import org.tasks.location.OsmMapFragment
 import org.tasks.play.PlayServices
+import org.tasks.preferences.TasksPreferences
+import org.tasks.sync.SyncAdapters
+import org.tasks.sync.SyncSource
+import org.tasks.sync.microsoft.MsalClient
 import org.tasks.wear.WearRefresher
 import org.tasks.wear.WearRefresherImpl
 import javax.inject.Singleton
+import org.tasks.sync.microsoft.MicrosoftSignIn
+import org.tasks.sync.microsoft.MsalPlatformSignIn
 
 @Module
 @InstallIn(SingletonComponent::class)
 class FlavorModule {
+    @Provides
+    @Singleton
+    fun providePlayBilling(
+        @ApplicationContext context: Context,
+        purchases: PlayPurchases,
+        firebase: Firebase,
+        @ApplicationScope scope: CoroutineScope,
+        workManager: WorkManager,
+        syncAdapters: Lazy<SyncAdapters>,
+        caldavDao: Lazy<CaldavDao>,
+        tasksPreferences: Lazy<TasksPreferences>,
+    ): PlayBilling = PlayBillingClient(
+        context = context,
+        purchases = purchases,
+        reporting = firebase,
+        scope = scope,
+        onPurchasesAdded = { purchased ->
+            maybeTriggerCloudOnboarding(
+                purchased = purchased,
+                caldavDao = caldavDao.get(),
+                tasksPreferences = tasksPreferences.get(),
+                logStep = firebase::logCloudOnboarding,
+            )
+            syncAdapters.get().sync(SyncSource.PURCHASE_COMPLETED)
+        },
+        onPurchaseFlowFinished = { workManager.updatePurchases() },
+    )
+
+    @Provides
+    @Singleton
+    fun provideMsalClient(
+        @ApplicationContext context: Context,
+        caldavDao: CaldavDao,
+    ) = MsalClient(context, R.raw.microsoft_config, caldavDao)
+
+    @Provides
+    fun provideMicrosoftSignIn(
+        msal: MsalClient,
+        firebase: Firebase,
+    ): MicrosoftSignIn = MicrosoftSignIn { activity ->
+        MsalPlatformSignIn(msal, activity, firebase)
+    }
+
+    @Provides
+    @Singleton
+    fun providePlayPurchaseVerifier(): PlayPurchaseVerifier = PlaySignatureVerifier()
+
+    @Provides
+    @Singleton
+    fun providePlayPurchaseStore(store: PreferencesPlayPurchaseStore): PlayPurchaseStore = store
+
     @Provides
     fun getPlatformConfiguration() = PlatformConfiguration(
         supportsTasksOrg = true,
@@ -52,9 +126,10 @@ class FlavorModule {
         supportsBackupImport = true,
         supportsGeofences = true,
         supportsCalendarEvents = true,
-        billingProvider = org.tasks.billing.BillingProvider.GOOGLE_PLAY,
+        billingProvider = BillingProvider.GOOGLE_PLAY,
         appStore = AppStore.GOOGLE_PLAY,
         isAndroid = true,
+        supportsColorWheel = true,
         supportsWidgets = true,
         supportsDesktopLinking = true,
         supportsLogExport = true,
@@ -68,7 +143,6 @@ class FlavorModule {
         supportsRingMode = true,
         supportsDynamicColor = DynamicColors.isDynamicColorAvailable(),
         supportsLauncherIcon = true,
-        supportsMarkdownToggle = true,
         supportsWallpaperTheme = true,
         supportsAutoNightTheme = true,
         supportsLanguageSelection = true,
@@ -129,12 +203,23 @@ class FlavorModule {
     fun getDesktopLinkService(
         httpClientFactory: HttpClientFactory,
         serverEnvironment: TasksServerEnvironment,
-        subscriptionProvider: SubscriptionProvider,
+        storeSubscriptionProvider: StoreSubscriptionProvider,
         json: Json,
     ): DesktopLinkService = DesktopLinkServiceImpl(
         httpClientFactory = httpClientFactory,
         serverEnvironment = serverEnvironment,
-        subscriptionProvider = subscriptionProvider,
+        subscriptionProvider = storeSubscriptionProvider,
         json = json,
     )
+
+    @Provides
+    @Singleton
+    fun provideStoreSubscriptionProvider(
+        playPurchases: PlayPurchases,
+        billing: PlayBilling,
+    ): StoreSubscriptionProvider = PlaySubscriptionProvider(playPurchases, billing)
+
+    @Provides
+    @Singleton
+    fun provideStoreBillingProvider(): StoreBillingProvider? = HiltPlayStoreBillingProvider()
 }

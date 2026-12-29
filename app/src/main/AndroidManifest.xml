@@ -176,9 +176,9 @@
     android:localeConfig="@xml/locales_config">
 
     <activity
-      android:name="net.openid.appauth.RedirectUriReceiverActivity"
+      android:name="org.tasks.auth.OAuthRedirectActivity"
       android:exported="true"
-      tools:node="replace">
+      tools:node="merge">
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
@@ -196,6 +196,12 @@
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="org.tasks.apple" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="org.tasks.github.sponsor" />
       </intent-filter>
     </activity>
 
@@ -323,7 +329,8 @@
 
     <activity
         android:name=".billing.PurchaseActivity"
-        android:theme="@style/Tasks" />
+        android:theme="@style/Tasks"
+        android:windowSoftInputMode="adjustResize" />
 
     <activity
         android:name=".compose.accounts.AddAccountActivity"
@@ -359,6 +366,10 @@
         <action android:name="org.tasks.CONFIGURE_WIDGET" />
       </intent-filter>
     </receiver>
+
+    <receiver
+        android:name=".widget.ShortcutPinnedReceiver"
+        android:exported="false" />
 
     <!-- ======================================================== Services = -->
 
@@ -494,11 +505,8 @@
 
     <activity
       android:name="com.todoroo.astrid.gtasks.auth.GtasksLoginActivity"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
       android:theme="@style/TranslucentDialog"/>
-
-    <activity
-      android:name=".drive.DriveLoginActivity"
-      android:theme="@style/TranslucentDialog" />
 
     <activity
       android:name=".voice.VoiceCommandActivity"
@@ -674,10 +682,6 @@
 
     <activity
       android:name=".preferences.MainPreferences"
-      android:theme="@style/Tasks" />
-
-    <activity
-      android:name=".preferences.HelpAndFeedback"
       android:theme="@style/Tasks" />
 
     <activity

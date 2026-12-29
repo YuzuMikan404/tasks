@@ -6,6 +6,12 @@ import kotlinx.serialization.Serializable
 object HomeDestination
 
 @Serializable
+object BoardDestination
+
+@Serializable
+object SearchDestination
+
+@Serializable
 object WelcomeDestination
 
 @Serializable
@@ -17,7 +23,5 @@ object SubscriptionOnboardingDestination
 @Serializable
 data class PurchaseDestination(
     val nameYourPrice: Boolean = true,
-    val github: Boolean = false,
-    val feature: Int = 0,
     val source: String = "",
 )

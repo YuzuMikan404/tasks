@@ -23,7 +23,6 @@
     <string name="SSD_sort_due">Wg terminu zakończenia</string>
     <string name="SSD_sort_importance">Wg priorytetów</string>
     <string name="SSD_sort_modified">Wg ostatniej modyfikacji</string>
-    <string name="FLA_search_filter">Pasujące do: %s</string>
     <string name="FLA_new_filter">Stwórz nowy filtr</string>
     <string name="TEA_title_hint">Tytuł zadania</string>
     <string name="TEA_importance_label">Priorytet</string>
@@ -91,11 +90,6 @@
     <string name="ring_nonstop">Dzwoń nonstop</string>
     <string name="snooze_all">Uśpij wszystkie</string>
     <string name="repeat_option_custom">Własne ustawienie…</string>
-    <plurals name="task_count">
-        <item quantity="one">%d zadań</item>
-        <item quantity="few">%d zadania</item>
-        <item quantity="many">%d zadań</item>
-    </plurals>
     <plurals name="repeat_times">
         <item quantity="one">raz</item>
         <item quantity="few">razy</item>
@@ -206,7 +200,6 @@
     <string name="tasker_create_task">Stwórz zadanie</string>
     <string name="tasker_list_notification">Lista powiadomień</string>
     <string name="help">Pomoc</string>
-    <string name="refresh_purchases">Odśwież zakupy</string>
     <string name="logout">Wyloguj</string>
     <string name="reinitialize_account">Powiąż ponownie</string>
     <string name="action_create_new_task">Stwórz nowe zadanie</string>
@@ -235,11 +228,8 @@
     <string name="invalid_backup_file">Nieprawidłowy plik kopii zapasowej</string>
     <string name="icon">Ikona</string>
     <string name="SSD_sort_my_order">Ręczne</string>
-    <string name="expand_subtasks">Rozwiń podzadania</string>
-    <string name="collapse_subtasks">Zwiń podzadania</string>
     <string name="subtasks">Podzadania</string>
     <string name="display_name">Nazwa wyświetlana</string>
-    <string name="choose_synchronization_service">Wybierz platformę</string>
     <string name="caldav_selection_description">Synchronizacja oparta na otwartych standardach</string>
     <string name="etesync_selection_description">Szyfrowana synchronizacja end-to-end</string>
     <string name="show_advanced_settings">Pokaż ustawienia zaawansowane</string>
@@ -248,8 +238,6 @@
     <string name="preferences_advanced">Zaawansowane</string>
     <string name="theme_system_default">Domyślny systemowy</string>
     <string name="color_wheel">Paleta</string>
-    <string name="upgrade_blurb_1">Cześć! Mam na imię Alex. Jestem niezależnym deweloperem stojącym za Tasks</string>
-    <string name="upgrade_blurb_2">Spędziłem tysiące godzin pracując nad Tasks i publikuję cały kod źródłowy online za darmo. Aby wesprzeć moją pracę, niektóre funkcję wymagają subskrypcji</string>
     <string name="back">Wstecz</string>
     <string name="chips">Chipy</string>
     <string name="chip_appearance">Wygląd chipów</string>
@@ -308,7 +296,6 @@
     <string name="action_new_task">Nowe zadanie</string>
     <string name="permission_read_tasks">Pełny dostęp do bazy danych Tasks</string>
     <string name="reset_sort_order">Resetuj porządek sortowania</string>
-    <string name="lists">Listy</string>
     <string name="CFC_list_name">Na liście…</string>
     <string name="astrid_sort_order_summary">Aktywuje ręczny (jak w Astrid) tryb sortowania dla \'Moich zadań\', \'Dzisiaj\' oraz tagów. Ten tryb sortowania będzie zastąpiony przez \'Ręczne\' w kolejnych aktualizacjach</string>
     <string name="astrid_sort_order">Ręczne sortowanie (jak w Astrid)</string>
@@ -333,21 +320,14 @@
     <string name="always_display_full_date">Pokaż pełną datę</string>
     <string name="cancel">Anuluj</string>
     <string name="ok">OK</string>
-    <string name="github_sponsor">Sponsor</string>
     <string name="authentication_required">Wymagane uwierzytelnienie</string>
     <string name="sign_in_with_google">Zaloguj z Google</string>
     <string name="background_location_permission_required">Tasks zbiera dane o lokalizacji, nawet gdy aplikacja jest zamknięta lub nie jest używana - to jest potrzebne dla przypomnień opartych o lokalizację.</string>
     <string name="copied_to_clipboard">%s skopiowano do schowka</string>
-    <string name="app_passwords_more_info">Synchronizuj swoje zadania i kalendarze z aplikacjami komputerowymi i mobilnymi innych firm. Kliknij tutaj, aby uzyskać więcej informacji</string>
     <string name="app_password">Hasło aplikacji</string>
-    <string name="save_percent">Zapisano %d%%</string>
-    <string name="above_average">Powyżej średniej</string>
     <string name="migrate_count">Przenieś %s do Tasks.org</string>
     <string name="migrating_tasks">Migrowanie zadań</string>
-    <string name="github_sponsors">Sponsorzy GitHub</string>
     <string name="authorization_cancelled">Autoryzacja anulowana</string>
-    <string name="current_subscription">Aktualna subskrypcja: %s</string>
-    <string name="no_google_play_subscription">Nie znaleziono kwalifikującej się subskrypcji Google Play</string>
     <string name="your_subscription_expired">Twoja subskrypcja wygasła. Zasubskrybuj teraz, aby wznowić usługę.</string>
     <string name="decsync_selection_description">Synchronizacja oparta na plikach</string>
     <string name="local_lists">Listy lokalne</string>
@@ -358,16 +338,10 @@
     <string name="CFC_startBefore_text">Początek przed: \?</string>
     <string name="start_date">Data rozpoczęcia</string>
     <string name="SSD_sort_start">Wg daty rozpoczęcia</string>
-    <string name="subscription">Subskrypcja</string>
     <string name="widget_show_title">Pokaż tytuł</string>
     <string name="tasks_org_account_required">Wymagane konto Tasks.org</string>
     <string name="privacy">Prywatność</string>
     <string name="support">Wsparcie</string>
-    <string name="upgrade_open_source_description">Twoja subskrypcja wspiera dalszy rozwój aplikacji</string>
-    <string name="upgrade_tasks_org_account_description">Synchronizuj z Tasks.org oraz współpracuj z innymi użytkownikami</string>
-    <string name="upgrade_more_customization_description">Odblokuj wszystkie motywy, kolory oraz ikony</string>
-    <string name="upgrade_more_customization">Więcej możliwości konfiguracji</string>
-    <string name="pro_free_trial">Nowi subskrybenci otrzymują 7-dniowy, darmowy okres próbny. Można anulować w dowolnym momencie</string>
     <string name="open_source">Open source</string>
     <string name="completed">Zakończone</string>
     <string name="now">Teraz</string>
@@ -391,8 +365,6 @@
     <string name="import_failed_message">Nie udało się odczytać pliku kopii zapasowej</string>
     <string name="sort_options">Sortuj opcje</string>
     <string name="customize_drawer">Dostosuj szufladę</string>
-    <string name="location_update_interval_summary">Okresowe aktualizacje lokalizacji poprawiają niezawodność geofencingu</string>
-    <string name="rmd_EPr_rmd_time_desc">Powiadomienia dla zadań całodniowych pojawia się o %1$s</string>
     <string name="show_edit_screen_without_unlock">Pokaż ekran edycji bez odblokowywania</string>
     <string name="delete_tasks_warning">%s zostanie usunięty. Nie można tego cofnąć!</string>
 </resources>

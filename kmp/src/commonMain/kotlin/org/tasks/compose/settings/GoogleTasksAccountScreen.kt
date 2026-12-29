@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.tasks.compose.TasksAlertDialog
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.authentication_required
 import tasks.kmp.generated.resources.cancel
@@ -29,13 +29,18 @@ import tasks.kmp.generated.resources.logout_confirmation
 import tasks.kmp.generated.resources.logout_warning
 import tasks.kmp.generated.resources.reinitialize_account
 import tasks.kmp.generated.resources.sign_in_with_google
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 @Composable
 fun GoogleTasksAccountScreen(
     error: String?,
     isUnauthorized: Boolean,
     accountName: String,
-    onSignIn: () -> Unit,
+    onSignIn: (() -> Unit)?,
     onDelete: () -> Unit,
     signInTitle: StringResource = Res.string.sign_in_with_google,
 ) {
@@ -46,11 +51,12 @@ fun GoogleTasksAccountScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
     ) {
         Spacer(modifier = Modifier.height(SettingsContentPadding))
 
         if (error != null) {
-            if (isUnauthorized) {
+            if (isUnauthorized && onSignIn != null) {
                 Column(
                     modifier = Modifier.padding(horizontal = SettingsContentPadding),
                 ) {
@@ -72,19 +78,21 @@ fun GoogleTasksAccountScreen(
             Spacer(modifier = Modifier.height(SettingsContentPadding))
         }
 
-        Column(
-            modifier = Modifier.padding(horizontal = SettingsContentPadding),
-        ) {
-            SettingsItemCard {
-                PreferenceRow(
-                    title = stringResource(Res.string.reinitialize_account),
-                    icon = TasksIcons.REFRESH,
-                    onClick = onSignIn,
-                )
+        if (onSignIn != null) {
+            Column(
+                modifier = Modifier.padding(horizontal = SettingsContentPadding),
+            ) {
+                SettingsItemCard {
+                    PreferenceRow(
+                        title = stringResource(Res.string.reinitialize_account),
+                        icon = TasksIcons.REFRESH,
+                        onClick = onSignIn,
+                    )
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.height(SettingsContentPadding))
+            Spacer(modifier = Modifier.height(SettingsContentPadding))
+        }
 
         Column(
             modifier = Modifier.padding(horizontal = SettingsContentPadding),
@@ -101,7 +109,7 @@ fun GoogleTasksAccountScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = {
                 Text(

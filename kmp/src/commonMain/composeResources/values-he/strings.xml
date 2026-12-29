@@ -29,6 +29,7 @@
     <string name="wear_install_app">התקנה בטלפון</string>
     <string name="wear_unknown_error">שגיאה לא ידועה</string>
     <string name="search_no_results">אין תוצאות</string>
+    <string name="action_create_new_task">יצירת משימה חדשה</string>
     <string name="add_task">הוספת משימה</string>
     <string name="filter_snoozed">בנמנום</string>
     <string name="new_task">משימה חדשה</string>
@@ -115,8 +116,6 @@
     <string name="supporter_summary">%1$s • תודה לך!</string>
     <string name="sign_in_to_connect">יש להיכנס כדי לחבר את חשבון ה־Tasks.org שלך</string>
     <string name="guest">אורח</string>
-    <string name="donate">תרומה</string>
-    <string name="donate_nag">נא לשקול להראות את תמיכתך באמצעות תרומה!</string>
     <string name="manage_subscription">שינוי מינוי</string>
     <string name="button_unsubscribe">ביטול מינוי</string>
     <string name="local_lists">רשימות מקומיות</string>
@@ -164,7 +163,7 @@
     <string name="about">אודות</string>
     <string name="widget_settings">הגדרות יישומון</string>
     <plurals name="task_count">
-        <item quantity="one">משימה %1$d</item>
+        <item quantity="one">משימה אחת</item>
         <item quantity="two">%1$d משימות</item>
         <item quantity="other">%1$d משימות</item>
     </plurals>
@@ -173,11 +172,6 @@
     <string name="discard_changes">להשליך שינויים?</string>
     <string name="discard">השלכה</string>
     <string name="delete">מחיקה</string>
-    <plurals name="list_count">
-        <item quantity="one">רשימה אחת</item>
-        <item quantity="two">%1$d רשימות</item>
-        <item quantity="other">%1$d רשימות</item>
-    </plurals>
     <string name="caldav_server_other">אחר</string>
     <string name="caldav_server_type">סוג שרת</string>
     <string name="caldav_server_unknown">לא ידוע</string>
@@ -189,8 +183,6 @@
     <string name="url_invalid_scheme">חייב להתחיל עם http(s)://‎</string>
     <string name="url_required">נדרשת כתובת URL</string>
     <string name="username_required">נדרש שם משתמש</string>
-    <string name="etesync_account_description">דורש חשבון אצל EteSync.com או שרת באירוח עצמי</string>
-    <string name="already_subscribed">כבר מנוי/ה?</string>
     <string name="sign_in_subtitle">כבר מנוי/ה או אורח/ת מוזמן/ת?</string>
     <string name="show_advanced_settings">הצגת הגדרות מתקדמות</string>
     <string name="app_settings">הגדרות יישום</string>
@@ -202,7 +194,6 @@
     <string name="contact_developer">יצירת קשר עם המפתח</string>
     <string name="send_application_logs">שליחת יומני יישום</string>
     <string name="follow_reddit">הצטרפו אל r/tasks</string>
-    <string name="follow_twitter">עקבו אחרי tasks_org@</string>
     <string name="source_code">קוד מקור</string>
     <string name="third_party_licenses">רישיונות צד שלישי</string>
     <string name="terms_of_service">תנאי השירות</string>
@@ -526,12 +517,10 @@
     <string name="done">סיום</string>
     <string name="retry">ניסיון חוזר</string>
     <string name="qr_code">קוד QR</string>
-    <string name="sponsor_on_github">הענקת חסות ב־GitHub</string>
     <string name="unlock_pro_opening_browser">הדפדפן נפתח…</string>
     <string name="google_play_subscription">מינוי ב־Google Play</string>
     <string name="github_sponsorship">חסות ב־GitHub</string>
     <string name="error_github_verification_failed">האימות נכשל. נא לנסות שוב.</string>
-    <string name="pricing_from">מתוך %1$s</string>
     <string name="pricing_recommended">מומלץ</string>
     <string name="annual">שנתי</string>
     <string name="monthly">חודשי</string>
@@ -539,8 +528,6 @@
     <string name="pricing_cloud_feature_2">שיתוף רשימות עם חברים ומשפחה</string>
     <string name="pricing_nyp_feature_1">ערכות נושא וסמלים בהתאמה אישית</string>
     <string name="pricing_nyp_feature_3">תמיכה בתוכנה חופשית שהיא בקוד פתוח</string>
-    <string name="pricing_subscribe_google_play">רישום למינוי ב־Google Play</string>
-    <string name="pricing_sponsor">או מתן חסות ב־GitHub בשביל %1$s</string>
     <string name="blog_feed_all">כל הפוסטים</string>
     <string name="add_tag">הוספת תגית</string>
     <string name="create_a_list">יצירת רשימה</string>
@@ -553,12 +540,9 @@
     <string name="cloud_onboarding_faq_desktop_sync_question">איך לסנכרן נתונים עם המחשב שלי?</string>
     <string name="cloud_onboarding_create_list_body">יש ליצור רשימה בשביל להתחיל להוסיף משימות.</string>
     <string name="cloud_onboarding_welcome_title">ברוך בואך לשירות הענן של Tasks.org</string>
-    <string name="cloud_onboarding_welcome_body">נא להתחבר דרך Google בשביל ליצור את החשבון שלך בשירות הענן של Tasks.org</string>
     <string name="google_tasks_permission_not_granted">לא הוענקה הרשאת גישה ל־Tasks מבית Google. נא להתחבר מחדש ולהעניק גישה ל־Tasks מבית Google במסך ההסכמה.</string>
     <string name="blog_notifications">התראות בלוג</string>
-    <string name="pricing_cloud_feature_1">סנכרון מיידי בין גרסת האנדרואיד לגרסה השולחנית</string>
     <string name="pricing_cloud_monthly_note">בתשלום חודשי</string>
-    <string name="pricing_cloud_annual_note">בתשלום שנתי (%1$s)</string>
     <string name="rmd_NoA_done">השלמה</string>
     <string name="action_open">פתיחה</string>
     <string name="TEA_add_subtask">הוספת תת־משימה</string>
@@ -594,4 +578,12 @@
     <string name="mcp_copy">העתקה</string>
     <string name="new_filter">יצירת מסנן חדש</string>
     <string name="subscription_required">נדרש מינוי</string>
+    <string name="upgrade_blurb_1">היי! שמי אלכס. אני המתכנת העצמאי מאחורי Tasks.org</string>
+    <string name="upgrade_blurb_2">השקעתי אלפי שעות בעבודה על Tasks.org, ואני מפרסם את כל קוד המקור באינטרנט בחינם. כדי לתמוך בעבודה שלי, חלק מהתכונות דורשות מינוי</string>
+    <string name="dialog_pane_title">תיבת דו-שיח</string>
+    <string name="above_average">מעל הממוצע</string>
+    <string name="expand_subtasks">הרחבת תתי־משימות</string>
+    <string name="collapse_subtasks">כיווץ תתי־משימות</string>
+    <string name="lists">רשימות</string>
+    <string name="guest_create_list_message">כרגע יש לך גישת אורח לרשימות משותפות. כדי ליצור ולסנכרן את הרשימות הפרטיות שלך לענן, יש צורך במינוי Tasks.org. או שבאפשרותך ליצור רשימה מקומית חינמית אשר נשארת במכשיר זה.</string>
 </resources>

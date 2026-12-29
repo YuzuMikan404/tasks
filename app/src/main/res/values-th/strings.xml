@@ -30,26 +30,18 @@
     <string name="tomorrow">พรุ่งนี้</string>
     <string name="repeat_option_custom">กำหนดเอง…</string>
     <string name="delete_tag_confirmation">ลบ %s หรือไม่\?</string>
-    <string name="upgrade_tasks_org_account_description">ซิงค์กับ Tasks.org และทํางานร่วมกับผู้ใช้รายอื่น</string>
     <string name="tasks_org_account_required">Tasks.org บัญชีลูกค้า</string>
     <string name="copied_to_clipboard">%s คัดลอกไปยังคลิปบอร์ดแล้ว</string>
-    <string name="app_passwords_more_info">ซิงโครไนซ์งานและปฏิทินของคุณกับเดสก์ท็อปและแอปสําหรับอุปกรณ์เคลื่อนที่ของบริษัทอื่น แตะที่นี่สําหรับข้อมูลเพิ่มเติม</string>
     <string name="app_password">รหัสผ่านของแอป</string>
-    <string name="save_percent">ประหยัด %d%%</string>
-    <string name="above_average">สูงกว่าค่าเฉลี่ย</string>
     <string name="migrate_count">ย้าย %s ไปยัง Tasks.org</string>
     <string name="migrating_tasks">กําลังโยกย้ายงาน</string>
-    <string name="github_sponsor">สปอนเซอร์</string>
     <string name="authentication_required">ต้องการการรับรองความถูกต้อง</string>
     <string name="sign_in_with_google">ลงชื่อเข้าใช้ด้วย Google</string>
-    <string name="github_sponsors">ผู้สนับสนุน GitHub</string>
     <string name="logout">ออกจากระบบ</string>
     <string name="authorization_cancelled">ยกเลิกการตรวจสอบแล้ว</string>
     <string name="privacy">ข้อมูลส่วนบุคคล</string>
     <string name="open_source">เปิดแหล่งที่มา</string>
     <string name="support">สนับสนุน</string>
-    <string name="current_subscription">การสมัครสมาชิกปัจจุบัน: %s</string>
-    <string name="no_google_play_subscription">ไม่พบการสมัครใช้บริการ Google Play ที่มีสิทธิ์</string>
     <string name="your_subscription_expired">การสมัครใช้งานของคุณหมดอายุแล้ว สมัครสมาชิกตอนนี้เพื่อกลับมาใช้บริการต่อ</string>
     <string name="custom_filter_is_subtask">เป็นงานย่อย</string>
     <string name="custom_filter_has_subtask">มีงานย่อย</string>
@@ -68,7 +60,6 @@
     <string name="automatic_backups">การสํารองข้อมูลอัตโนมัติ</string>
     <string name="permission_read_tasks">การเข้าถึงฐานข้อมูลงานอย่างเต็มรูปแบบ</string>
     <string name="reset_sort_order">รีเซ็ตการเรียงลำดับ</string>
-    <string name="lists">รายการ</string>
     <string name="local_lists">รายการท้องถิ่น</string>
     <string name="sort_modified_group">แก้ไข %s</string>
     <string name="sort_created_group">สร้าง %s แล้ว</string>
@@ -87,8 +78,6 @@
     <string name="chip_appearance">ลักษณะชิป</string>
     <string name="chips">เศษ</string>
     <string name="back">กลับ</string>
-    <string name="upgrade_blurb_2">ฉันใช้เวลาหลายพันชั่วโมงในการทํางานและฉันเผยแพร่ซอร์สโค้ดทั้งหมดออนไลน์ฟรี เพื่อสนับสนุนงานของฉันคุณสมบัติบางอย่างต้องมีการสมัครสมาชิก</string>
-    <string name="upgrade_blurb_1">สวัสดี! ฉันชื่ออเล็กซ์ ฉันเป็นนักพัฒนาอิสระที่อยู่เบื้องหลังงาน</string>
     <string name="color_wheel">วงล้อสี</string>
     <string name="documentation">เอกสาร</string>
     <string name="preferences_advanced">ดึก</string>
@@ -97,9 +86,6 @@
     <string name="decsync_selection_description">การซิงโครไนส์ตามไฟล์</string>
     <string name="etesync_selection_description">การทําข้อมูลให้ตรงกันที่เข้ารหัสตั้งแต่ต้นจนจบ</string>
     <string name="caldav_selection_description">การซิงโครไนซ์ตามมาตรฐานอินเทอร์เน็ตแบบเปิด</string>
-    <string name="choose_synchronization_service">เลือกแพลตฟอร์ม</string>
-    <string name="collapse_subtasks">ยุบงานย่อย</string>
-    <string name="expand_subtasks">ขยายงานย่อย</string>
     <string name="invalid_backup_file">แฟ้มสํารองข้อมูลไม่ถูกต้อง</string>
     <string name="whats_new">มีอะไรใหม่</string>
     <string name="choose_new_location">เลือกตําแหน่งที่ตั้งใหม่</string>
@@ -124,8 +110,6 @@
     <string name="action_create_new_task">สร้างงานใหม่</string>
     <string name="reinitialize_account">เตรียมใช้งานใหม่</string>
     <string name="pro_dashclock_extension">ส่วนขยาย Dashclock</string>
-    <string name="subscription">การบอกรับสมาชิก</string>
-    <string name="refresh_purchases">รีเฟรชการซื้อ</string>
     <string name="help_and_feedback">ความช่วยเหลือและคําติชม</string>
     <string name="help">วิธีใช้</string>
     <string name="tasker_list_notification">รายการแจ้งเตือน</string>
@@ -237,9 +221,6 @@
     <plurals name="repeat_times">
         <item quantity="other">เวลา</item>
     </plurals>
-    <plurals name="task_count">
-        <item quantity="other">%d งาน</item>
-    </plurals>
     <string name="snooze_all">ปิดเสียงเตือนทั้งหมด</string>
     <string name="ring_nonstop">แหวนไม่หยุดนิ่ง</string>
     <string name="ring_five_times">แหวนห้าครั้ง</string>
@@ -265,10 +246,6 @@
     <string name="CFC_dueBefore_text">ครบกําหนดเมื่อ: \?</string>
     <string name="next_week">อาทิตย์หน้า</string>
     <string name="day_after_tomorrow">วันหลังจากวันพรุ่งนี้</string>
-    <string name="upgrade_open_source_description">การสมัครใช้งานของคุณสนับสนุนการพัฒนาอย่างต่อเนื่อง</string>
-    <string name="upgrade_more_customization_description">ปลดล็อกธีม สี และไอคอนทั้งหมด</string>
-    <string name="upgrade_more_customization">การปรับแต่งเพิ่มเติม</string>
-    <string name="pro_free_trial">สมาชิกใหม่ได้รับการทดลองใช้ฟรี 7 วัน ยกเลิกได้ตลอดเวลา</string>
     <string name="gtasks_error_accountNotFound">ไม่พบบัญชี %s โปรดออกจากระบบและเข้าสู่ระบบอีกครั้งจากการตั้งค่างานของ Google.</string>
     <string name="EPr_manage_delete_all_gcal_message">คุณต้องการลบเหตุการณ์ทั้งหมดสําหรับงานหรือไม่\?</string>
     <string name="EPr_manage_delete_all_gcal">ลบเหตุการณ์ในปฏิทินทั้งหมดสําหรับงาน</string>
@@ -333,7 +310,6 @@
     <string name="TEA_elapsedDuration_label">เวลาที่ใช้ไปแล้ว</string>
     <string name="TEA_estimatedDuration_label">ใช้เวลานานแค่ไหน\?</string>
     <string name="FLA_new_filter">สร้างตัวกรองข้อมูลใหม่</string>
-    <string name="FLA_search_filter">การจับคู่ \'%s\'</string>
     <string name="sort_created">โดยเวลาการสร้าง</string>
     <string name="SSD_sort_due">โดยเรียงตามวันที่ครบกําหนด</string>
     <string name="SSD_sort_start">ตามวันที่เริ่มต้น</string>

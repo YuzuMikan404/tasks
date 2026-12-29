@@ -10,6 +10,7 @@ data class PlatformConfiguration(
     val supportsCaldav: Boolean = false,
     val supportsGoogleTasks: Boolean = false,
     val supportsMicrosoft: Boolean = false,
+    val googleTasksRequiresPro: Boolean = false,
     val supportsOpenTasks: Boolean = false,
     val supportsEteSync: Boolean = false,
 
@@ -17,12 +18,13 @@ data class PlatformConfiguration(
     val supportsBackupImport: Boolean = false,
     val supportsGeofences: Boolean = false,
     val supportsCalendarEvents: Boolean = false,
-    val billingProvider: BillingProvider? = null,
+    val billingProvider: BillingProvider,
     val appStore: AppStore = AppStore.NONE,
     val isAndroid: Boolean = false,
     val isLibre: Boolean = false,
     val supportsWidgets: Boolean = false,
     val supportsDesktopLinking: Boolean = false,
+    val supportsPlayLinkRestore: Boolean = false,
     val supportsLogExport: Boolean = false,
 
     val supportsMcpServer: Boolean = false,
@@ -41,8 +43,8 @@ data class PlatformConfiguration(
     val supportsRingMode: Boolean = false,
 
     val supportsDynamicColor: Boolean = false,
+    val supportsColorWheel: Boolean = false,
     val supportsLauncherIcon: Boolean = false,
-    val supportsMarkdownToggle: Boolean = false,
     val supportsWallpaperTheme: Boolean = false,
     val supportsAutoNightTheme: Boolean = false,
     val supportsLanguageSelection: Boolean = false,

@@ -22,7 +22,6 @@
     <string name="SSD_sort_due">Por data límite</string>
     <string name="SSD_sort_importance">Por prioridade</string>
     <string name="SSD_sort_modified">Por última modificación</string>
-    <string name="FLA_search_filter">Coincidencias con \'%s\'</string>
     <string name="FLA_new_filter">Crear novo filtro</string>
     <string name="TEA_title_hint">Nome da tarefa</string>
     <string name="TEA_importance_label">Prioridade</string>
@@ -184,14 +183,9 @@
     <string name="list_separator_with_space">", "</string>
     <string name="tasker_create_task">Crear tarefa</string>
     <string name="tasker_list_notification">Última notificación</string>
-    <string name="subscription">Suscrición</string>
     <string name="auto_dismiss_datetime_edit">Edición de tarefas</string>
     <string name="CFC_list_name">Na lista.…</string>
     <string name="repeat_option_custom">Personalizado…</string>
-    <plurals name="task_count">
-        <item quantity="one">%d tarefa</item>
-        <item quantity="other">%d tarefas</item>
-    </plurals>
     <plurals name="repeat_times">
         <item quantity="one">tempo</item>
         <item quantity="other">tempos</item>
@@ -224,7 +218,6 @@
     <string name="select_all">Escoller todo</string>
     <string name="help">Axuda</string>
     <string name="help_and_feedback">Axuda e soporte</string>
-    <string name="refresh_purchases">Anovar as compras</string>
     <string name="sign_in_with_google">Acceso con Google</string>
     <string name="authentication_required">Precísase autenticación</string>
     <string name="share">Compartir</string>
@@ -242,12 +235,8 @@
     <string name="account">Conta</string>
     <string name="custom_filter_has_subtask">Ten subtarefas</string>
     <string name="tasks_org_account_required">Precísase de conta en Tasks.org</string>
-    <string name="upgrade_more_customization">Máis opcións</string>
-    <string name="upgrade_more_customization_description">Desbloquear todos os temas, cores e iconas</string>
     <string name="auto_dismiss_datetime">Pechar o selector de data automaticamente</string>
-    <string name="lists">Listas</string>
     <string name="last_backup">Última copia de seguranza: %s</string>
-    <string name="app_passwords_more_info">Sincroniza as tarefas e os calendarios en aplicativos de terceiros para escritorio ou dispositivos móbiles. Preme aquí para máis información</string>
     <string name="TEA_timer_est">Est. %s</string>
     <string name="sort_created">Por data de creación</string>
     <string name="action_call">Chamar</string>
@@ -288,9 +277,6 @@
     <string name="location_permission_required_location">Non se precisa de permisos de posición para facer a busca da posición actual</string>
     <string name="whats_new">Que hai novo</string>
     <string name="invalid_backup_file">Copia de seguranza non válida</string>
-    <string name="expand_subtasks">Desencoller as subtarefas</string>
-    <string name="collapse_subtasks">Encoller as subtarefas</string>
-    <string name="choose_synchronization_service">Escolle unha plataforma</string>
     <string name="etesync_selection_description">Sincronización con cifrado par a par</string>
     <string name="decsync_selection_description">Sincronización baseada en ficheiros</string>
     <string name="davx5_selection_description">Sincronizar tarefas co aplicativo DAVx⁵</string>
@@ -316,8 +302,6 @@
     <string name="backups_ignore_warnings">Ignorar as advertencias</string>
     <string name="custom_filter_has_reminder">Ten un recordatorio</string>
     <string name="authorization_cancelled">Cancelouse a autenticación</string>
-    <string name="above_average">Por riba da media</string>
-    <string name="save_percent">Gardar %d%%</string>
     <string name="app_password">Contrasinal da app</string>
     <string name="copied_to_clipboard">%s copiadas ao portaretallos</string>
     <string name="completed">Finalizada</string>
@@ -342,8 +326,6 @@
     <string name="delete_tasks_warning">%s será eliminado. Isto non se pode desfacer!</string>
     <string name="banner_app_updated_title">Aplicación actualizada</string>
     <string name="banner_app_updated_description">Tarefas acaba de actualizarse a %s. Queres ver as notas da versión?</string>
-    <string name="upgrade_blurb_1">Ola! Chámome Alex. Son o desenvolvedor independente detrás de Tasks</string>
-    <string name="upgrade_blurb_2">Levo miles de horas traballando en Tasks e publico todo o código fonte en liña de balde. Para apoiar o meu traballo, algunhas funcións requiren unha subscrición</string>
     <string name="chips">Distintivos</string>
     <string name="chip_appearance">Apariencia dos distintivos</string>
     <string name="widget_id">ID do Widget: %d</string>
@@ -360,25 +342,16 @@
     <string name="backups_ignore_warnings_summary">Ignora os avisos de copia de seguridade se non necesitas copias de seguridade ou tes a túa propia solución de copia de seguridade</string>
     <string name="backup_location_warning">ATENCIÓN: Eliminaranse os arquivos situados en %s se se desinstala Tasks! Por favor escolla unha ubicación personalizada para evitar que Android elimine os seus arquivos.</string>
     <string name="your_subscription_expired">A túa subscrición caducou. Subscríbete agora para retomar o servizo.</string>
-    <string name="no_google_play_subscription">Non se atopou ningunha subscrición de Google Play elixible</string>
     <string name="price_per_month_with_currency">%s/mes</string>
     <string name="price_per_year_with_currency">%s/ano</string>
-    <string name="current_subscription">Subscrición actual: %s</string>
     <string name="support">Asistencia</string>
     <string name="open_source">Código aberto</string>
     <string name="privacy">Privacidade</string>
-    <string name="github_sponsors">Patrocinadores de GitHub</string>
-    <string name="github_sponsor">Patrocinador</string>
-    <string name="pro_free_trial">Os novos subscritores reciben unha proba gratuíta de 7 días. Cancela en calquera momento</string>
-    <string name="upgrade_tasks_org_account_description">Sincroniza con Tasks.org e colabora con outros usuarios</string>
-    <string name="upgrade_open_source_description">A túa subscrición apoia o desenvolvemento continuo</string>
     <string name="dismiss">Descartar</string>
     <string name="hint_customize_edit_title">Demasiada información?</string>
     <string name="hint_customize_edit_body">Podes personalizar esta pantalla reorganizando ou eliminando campos</string>
     <string name="enable_alarms">Recibir notificacións no momento adecuado</string>
     <string name="enable_alarms_description">Para asegurarte de que recibes notificacións no momento adecuado, concede permiso para configurar alarmas e recordatorios na Configuración</string>
-    <string name="cost_money">Custo: $</string>
-    <string name="cost_more_money">Custo: $$$</string>
     <string name="multiline_title">Permitir títulos de varias liñas</string>
     <string name="multiline_title_on">Preme a tecla Intro para engadir saltos de liña</string>
     <string name="multiline_title_off">Preme Feito para gardar a tarefa</string>

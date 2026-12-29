@@ -11,6 +11,18 @@ plugins {
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.redacted)
+    alias(libs.plugins.koin.compiler)
+}
+
+koinCompiler {
+    skipDefaultValues = false
+}
+
+redacted {
+    redactedAnnotation = "org/tasks/data/Redacted"
+    enabled = gradle.startParameter.taskNames.any { it.contains("Release") } ||
+        providers.gradleProperty("release").isPresent
 }
 
 val appVersionCode: Int by extra
@@ -44,6 +56,10 @@ kotlin {
         }
     }
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "ComposeApp"
+            isStatic = true
+        }
         target.compilations.getByName("main").cinterops.create("libical") {
             definitionFile.set(file("src/nativeInterop/cinterop/libical.def"))
             includeDirs(libicalSlice(target).map { it.dir("Headers") })
@@ -55,17 +71,24 @@ kotlin {
         val jvmCommonMain by creating {
             dependsOn(commonMain.get())
         }
+        val nonAndroidMain by creating {
+            dependsOn(commonMain.get())
+        }
+        iosMain.get().dependsOn(nonAndroidMain)
         androidMain {
             dependsOn(jvmCommonMain)
             dependencies {
                 implementation(libs.androidx.activity.compose)
+                implementation(libs.androidx.browser)
                 implementation(libs.androidx.sqlite)
                 implementation(libs.androidx.ui.tooling.preview.android)
+                implementation(libs.androidx.ui.text.google.fonts)
                 implementation(libs.bitfire.ical4android.get().toString()) {
                     exclude(group = "commons-logging")
                     exclude(group = "org.json", module = "json")
                     exclude(group = "org.codehaus.groovy", module = "groovy")
                     exclude(group = "org.codehaus.groovy", module = "groovy-dateutil")
+                    exclude(group = "org.slf4j", module = "slf4j-jdk14")
                 }
                 implementation(libs.persistent.cookiejar)
                 implementation(libs.pebblekit)
@@ -75,14 +98,15 @@ kotlin {
                 implementation(libs.dmfs.rfc5545.datetime)
                 implementation(libs.dmfs.recur)
                 implementation(libs.dmfs.jems)
-                api(libs.etebase)
+                api(libs.etebase.android)
             }
         }
         jvmMain {
             dependsOn(jvmCommonMain)
+            dependsOn(nonAndroidMain)
             dependencies {
                 implementation(libs.xpp3)
-                implementation(files("../libs/client-jvm-2.3.2.jar"))
+                implementation(libs.etebase.jvm)
             }
         }
         commonTest.dependencies {
@@ -106,6 +130,7 @@ kotlin {
                 implementation(libs.mockito.kotlin)
                 implementation(libs.androidx.room3)
                 implementation(libs.androidx.sqlite)
+                implementation(libs.xpp3)
             }
         }
         jvmCommonMain.dependencies {
@@ -113,18 +138,23 @@ kotlin {
             api(libs.google.api.tasks)
             api(libs.okhttp)
             implementation(libs.ktor.client.okhttp)
+            compileOnly(libs.slf4j.api)
             compileOnly(libs.xpp3)
-            compileOnly(files("../libs/client-jvm-2.3.2.jar"))
+            compileOnly(libs.etebase.jvm)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            implementation(libs.crashkios.crashlytics)
+            implementation(libs.kermit.crashlytics)
         }
         commonMain.dependencies {
             api(projects.cert4android)
             implementation(projects.data)
             implementation(libs.androidx.sqlite)
             api(libs.okio)
-            api(libs.dav4kmp)
+            api(libs.dav4kmp.get().toString()) {
+                exclude(group = "org.ogce", module = "xpp3")
+            }
             api(libs.ktor.client.core)
             implementation(libs.ktor.client.auth)
             implementation(libs.ktor.client.logging)
@@ -132,18 +162,32 @@ kotlin {
             implementation(libs.ktor.serialization)
             api(compose.components.resources)
             implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation(libs.jetbrains.material3)
             implementation(compose.runtime)
             implementation(libs.jetbrains.compose.ui.tooling.preview)
             implementation(libs.confettikit)
             implementation(libs.androidx.datastore)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.lifecycle.runtime.compose)
+            implementation(libs.jetbrains.adaptive)
+            implementation(libs.jetbrains.adaptive.layout)
+            implementation(libs.jetbrains.adaptive.navigation)
+            implementation(libs.jetbrains.adaptive.navigation3)
+            api(libs.jetbrains.navigation3.ui)
+            implementation(libs.jetbrains.lifecycle.viewmodel.navigation3)
+            implementation(libs.markdown.renderer.m3)
+            implementation(libs.reorderable)
             implementation(libs.kermit)
             api(libs.kotlinx.datetime)
             implementation(libs.kotlinx.immutable)
             implementation(libs.kotlinx.serialization)
             implementation(libs.material.kolor)
             implementation(libs.qrose)
+            api(libs.koin.core)
+            api(libs.koin.compose)
+            api(libs.koin.compose.viewmodel)
+            implementation(libs.koin.annotations)
+            api(libs.koin.jsr330)
         }
     }
     tasks.register("testClasses")
@@ -164,7 +208,7 @@ artifacts {
     add(jvmTestOutput.name, jvmTestJar)
 }
 
-fun registerBuildConfig(objectName: String) = tasks.register("generate${objectName}") {
+fun registerBuildConfig(objectName: String, hiddenFromObjC: Boolean = false) = tasks.register("generate${objectName}") {
     val outputDir = layout.buildDirectory.dir("generated/${objectName}")
     val versionCode = appVersionCode
     val versionName = appVersionName
@@ -183,6 +227,7 @@ fun registerBuildConfig(objectName: String) = tasks.register("generate${objectNa
     inputs.property("devUrl", devUrl)
     inputs.property("posthogKey", posthogKey)
     inputs.property("debug", debug)
+    inputs.property("hiddenFromObjC", hiddenFromObjC)
     outputs.dir(outputDir)
     doLast {
         outputDir.get().asFile.resolve("${objectName}.kt").apply {
@@ -190,7 +235,7 @@ fun registerBuildConfig(objectName: String) = tasks.register("generate${objectNa
             writeText("""
                 |package org.tasks.kmp
                 |
-                |object $objectName {
+                |${if (hiddenFromObjC) "@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)\n|@kotlin.native.HiddenFromObjC\n|" else ""}object $objectName {
                 |    const val VERSION_CODE = $versionCode
                 |    const val VERSION_NAME = "$versionName"
                 |    const val APPLICATION_ID = "$applicationId"
@@ -204,7 +249,7 @@ fun registerBuildConfig(objectName: String) = tasks.register("generate${objectNa
 }
 
 val generateJvmBuildConfig = registerBuildConfig("JvmBuildConfig")
-val generateIosBuildConfig = registerBuildConfig("IosBuildConfig")
+val generateIosBuildConfig = registerBuildConfig("IosBuildConfig", hiddenFromObjC = true)
 
 kotlin.sourceSets.named("jvmMain") {
     kotlin.srcDir(generateJvmBuildConfig)
@@ -235,6 +280,7 @@ compose.resources {
 android {
     namespace = "org.tasks.kmp"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     buildFeatures {
         buildConfig = true
@@ -279,5 +325,12 @@ android {
     dependencies {
         coreLibraryDesugaring(libs.desugar.jdk.libs)
         debugImplementation(compose.uiTooling)
+    }
+}
+
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("androidx.sqlite:sqlite-bundled"))
+            .using(module("androidx.sqlite:sqlite-bundled-jvm:${libs.androidx.sqlite.get().version}"))
     }
 }

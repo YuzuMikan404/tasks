@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_create_new_task">Opprett nytt gjøremål</string>
     <string name="search">Søk</string>
     <string name="filter_my_tasks">Mine gjøremål</string>
     <string name="filter_notifications">Varsler</string>
@@ -83,7 +84,6 @@
     <string name="back">Tilbake</string>
     <string name="help">Hjelp</string>
     <string name="display_name">Visningsnavn</string>
-    <string name="donate_nag">Vurder å vis din støtte med en donasjon!</string>
     <string name="manage_subscription">Endre abonnement</string>
     <string name="button_unsubscribe">Avbryt abonnement</string>
     <string name="local_lists">Lokale lister</string>
@@ -128,10 +128,6 @@
     <string name="discard_changes">Forkast endringer?</string>
     <string name="discard">Forkast</string>
     <string name="delete">Slett</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d liste</item>
-        <item quantity="other">%1$d lister</item>
-    </plurals>
     <string name="caldav_server_other">Annet</string>
     <string name="caldav_server_type">Tjenertype</string>
     <string name="caldav_server_unknown">Ukjent</string>
@@ -143,7 +139,6 @@
     <string name="url_invalid_scheme">Må begynne med http(s)://</string>
     <string name="url_required">Nettadresse kreves</string>
     <string name="username_required">Brukernavn kreves</string>
-    <string name="etesync_account_description">Krever en konto hos EteSync.com eller selvdrevet tjener</string>
     <string name="show_advanced_settings">Vis avanserte innstillinger</string>
     <string name="whats_new">Hva er nytt</string>
     <string name="version_string">Versjon %1$s</string>
@@ -152,7 +147,6 @@
     <string name="issue_tracker">Problemsporer</string>
     <string name="contact_developer">Kontakt utvikler</string>
     <string name="follow_reddit">Ta del i r/tasks</string>
-    <string name="follow_twitter">Følg @tasks_org</string>
     <string name="source_code">Kildekode</string>
     <string name="third_party_licenses">Tredjepartslisenser</string>
     <string name="privacy_policy">Personvernspraksis</string>
@@ -437,4 +431,10 @@
     <string name="mcp_tools_group_reminders">Påminnelser</string>
     <string name="mcp_copy">Kopier</string>
     <string name="new_filter">Opprett nytt filter</string>
+    <string name="upgrade_blurb_1">Hei, jeg heter Alex. Jeg er den uavhengige utvikleren bak Tasks.org</string>
+    <string name="upgrade_blurb_2">Jeg har brukt tusenvis av timer på å jobbe med Tasks.org, og jeg offentliggjør all kildekoden på nettet gratis. For å støtte mitt arbeid krever noen funksjoner et abonnement</string>
+    <string name="dialog_pane_title">Dialogboks</string>
+    <string name="above_average">Over gjennomsnittet</string>
+    <string name="expand_subtasks">Fold ut gjøremålssteg</string>
+    <string name="collapse_subtasks">Fold sammen gjøremålssteg</string>
 </resources>

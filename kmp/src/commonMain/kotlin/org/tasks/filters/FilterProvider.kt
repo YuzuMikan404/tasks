@@ -1,5 +1,6 @@
 package org.tasks.filters
 
+import jakarta.inject.Inject
 import org.jetbrains.compose.resources.StringResource
 import org.tasks.billing.PurchaseState
 import org.tasks.compose.drawer.DrawerConfiguration
@@ -42,7 +43,7 @@ private fun CaldavAccount.drawerSubtitle(multipleTypes: Boolean): StringResource
     else -> null
 }
 
-class FilterProvider(
+class FilterProvider @Inject constructor(
     private val filterDao: FilterDao,
     private val tagDataDao: TagDataDao,
     private val caldavDao: CaldavDao,
@@ -78,6 +79,18 @@ class FilterProvider(
     suspend fun allFilters(): List<Filter> =
         getAllFilters(showCreate = false, hideUnused = false, forceExpand = true)
             .filterIsInstance<Filter>()
+
+    suspend fun searchableFilters(): List<Filter> =
+        FilterProvider(
+            filterDao = filterDao,
+            tagDataDao = tagDataDao,
+            caldavDao = caldavDao,
+            configuration = object : DrawerConfiguration {},
+            locationDao = locationDao,
+            taskDao = taskDao,
+            tasksPreferences = tasksPreferences,
+            purchaseState = purchaseState,
+        ).allFilters()
 
     suspend fun filterPickerItems(): List<FilterListItem> =
             getAllFilters(showCreate = false, showCreateList = true, showSignIn = true)

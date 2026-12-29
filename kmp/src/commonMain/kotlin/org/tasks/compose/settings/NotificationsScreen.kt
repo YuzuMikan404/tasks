@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.tasks.compose.TasksAlertDialog
 import org.tasks.kmp.formatTime
 import org.tasks.time.DateTimeUtils2.currentTimeMillis
 import org.tasks.time.withMillisOfDay
@@ -45,6 +45,8 @@ import tasks.kmp.generated.resources.notification_troubleshooting_summary
 import tasks.kmp.generated.resources.notifications
 import tasks.kmp.generated.resources.persistent_notifications
 import tasks.kmp.generated.resources.persistent_notifications_description
+import tasks.kmp.generated.resources.persistent_notifications_setup
+import tasks.kmp.generated.resources.persistent_notifications_setup_summary
 import tasks.kmp.generated.resources.quiet_hours
 import tasks.kmp.generated.resources.quiet_hours_in_effect
 import tasks.kmp.generated.resources.quiet_hours_summary
@@ -64,6 +66,11 @@ import tasks.kmp.generated.resources.swipe_to_snooze_title
 import tasks.kmp.generated.resources.troubleshooting
 import tasks.kmp.generated.resources.wearable_notifications
 import tasks.kmp.generated.resources.wearable_notifications_summary
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 val SnoozeTimes: List<Pair<Int, StringResource>> = listOf(
     0 to Res.string.swipe_to_snooze_time_immediately,
@@ -89,6 +96,8 @@ fun NotificationsScreen(
     showCompletionSound: Boolean,
     completionSoundName: String,
     showOngoingNotifications: Boolean,
+    showPersistentNotifications: Boolean,
+    canUsePersistentNotifications: Boolean,
     showBundleNotifications: Boolean,
     showVoiceReminders: Boolean,
     showSystemNotificationSettings: Boolean,
@@ -111,6 +120,7 @@ fun NotificationsScreen(
     onNotificationsEnabled: (Boolean) -> Unit,
     onCompletionSound: () -> Unit,
     onPersistent: (Boolean) -> Unit,
+    onPersistentSetup: () -> Unit,
     onWearable: (Boolean) -> Unit,
     onBundle: (Boolean) -> Unit,
     onVoice: (Boolean) -> Unit,
@@ -129,6 +139,7 @@ fun NotificationsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
     ) {
         Spacer(modifier = Modifier.height(SettingsContentPadding))
 
@@ -170,7 +181,6 @@ fun NotificationsScreen(
             listOfNotNull(
                 NotificationRow.ENABLED.takeIf { showNotificationsEnabled },
                 NotificationRow.COMPLETION_SOUND.takeIf { showCompletionSound },
-                NotificationRow.PERSISTENT.takeIf { showOngoingNotifications },
                 NotificationRow.WEARABLE.takeIf { showOngoingNotifications },
                 NotificationRow.BUNDLE.takeIf { showBundleNotifications },
                 NotificationRow.VOICE.takeIf { showVoiceReminders },
@@ -188,13 +198,6 @@ fun NotificationsScreen(
                         title = stringResource(Res.string.completion_sound),
                         summary = completionSoundName,
                         onClick = onCompletionSound,
-                    )
-                NotificationRow.PERSISTENT ->
-                    SwitchPreferenceRow(
-                        title = stringResource(Res.string.persistent_notifications),
-                        summary = stringResource(Res.string.persistent_notifications_description),
-                        checked = persistentEnabled,
-                        onCheckedChange = onPersistent,
                     )
                 NotificationRow.WEARABLE ->
                     SwitchPreferenceRow(
@@ -259,6 +262,48 @@ fun NotificationsScreen(
             }
         }
 
+        val persistentActive = canUsePersistentNotifications && persistentEnabled
+
+        if (showPersistentNotifications) {
+            SectionHeader(
+                stringResource(Res.string.persistent_notifications),
+                modifier = Modifier.padding(horizontal = SettingsContentPadding),
+            )
+            val rows = listOfNotNull(
+                PersistentRow.ENABLED,
+                PersistentRow.SETUP.takeIf { !canUsePersistentNotifications },
+            )
+            Column(
+                modifier = Modifier.padding(horizontal = SettingsContentPadding),
+                verticalArrangement = Arrangement.spacedBy(SettingsCardGap),
+            ) {
+                rows.forEachIndexed { index, row ->
+                    key(row) {
+                        SettingsItemCard(position = CardPosition.forIndex(index, rows.size)) {
+                            when (row) {
+                                PersistentRow.ENABLED ->
+                                    SwitchPreferenceRow(
+                                        title = stringResource(Res.string.enabled),
+                                        summary = stringResource(Res.string.persistent_notifications_description),
+                                        checked = persistentActive,
+                                        enabled = canUsePersistentNotifications,
+                                        onCheckedChange = onPersistent,
+                                    )
+                                PersistentRow.SETUP ->
+                                    PreferenceRow(
+                                        title = stringResource(Res.string.persistent_notifications_setup),
+                                        summary = stringResource(Res.string.persistent_notifications_setup_summary),
+                                        icon = TasksIcons.OPEN_IN_NEW,
+                                        titleMaxLines = 2,
+                                        onClick = onPersistentSetup,
+                                    )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (showSwipeToSnooze) {
             SectionHeader(
                 stringResource(Res.string.swipe_to_snooze_title),
@@ -271,7 +316,7 @@ fun NotificationsScreen(
                 SettingsItemCard(position = CardPosition.First) {
                     SwitchPreferenceRow(
                         title = stringResource(Res.string.enabled),
-                        checked = swipeToSnoozeEnabled,
+                        checked = swipeToSnoozeEnabled && !persistentActive,
                         onCheckedChange = onSwipeToSnooze,
                     )
                 }
@@ -282,7 +327,7 @@ fun NotificationsScreen(
                             Res.string.swipe_to_snooze_time_description,
                             stringResource(snoozeLabel(swipeToSnoozeMinutes)),
                         ),
-                        enabled = swipeToSnoozeEnabled,
+                        enabled = swipeToSnoozeEnabled && !persistentActive,
                         onClick = onSnoozeTime,
                     )
                 }
@@ -333,10 +378,14 @@ private enum class TroubleshootingRow {
     BATTERY_OPTIMIZATION,
 }
 
+private enum class PersistentRow {
+    ENABLED,
+    SETUP,
+}
+
 private enum class NotificationRow {
     ENABLED,
     COMPLETION_SOUND,
-    PERSISTENT,
     WEARABLE,
     BUNDLE,
     VOICE,
@@ -366,7 +415,7 @@ fun SnoozeTimeDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    TasksAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.swipe_to_snooze_description)) },
         text = {

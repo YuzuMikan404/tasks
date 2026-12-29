@@ -2,6 +2,7 @@
 <resources>
     <string name="search">Търсене</string>
     <string name="search_no_results">Липсват резултати</string>
+    <string name="action_create_new_task">Създаване на задача</string>
     <string name="subscription_required_description">Отключете всички възможности за по-малко от 1 долар/година</string>
     <string name="filter_my_tasks">Мои задачи</string>
     <string name="filter_notifications">Известия</string>
@@ -113,8 +114,6 @@
     <string name="price_per_year_with_currency">%1$s/година</string>
     <string name="supporter_summary">%1$s • Благодаря ви!</string>
     <string name="sign_in_to_connect">Впишете се, за да свържете с профила в Tasks.org</string>
-    <string name="donate">Даряване</string>
-    <string name="donate_nag">Помислете дали да не покажете подкрепата си чрез дарение!</string>
     <string name="manage_subscription">Управление на абонамент</string>
     <string name="button_unsubscribe">Прекратяване на абонамент</string>
     <string name="local_lists">Местни списъци</string>
@@ -167,10 +166,6 @@
     <string name="discard_changes">Отказ от промените?</string>
     <string name="discard">Отказ</string>
     <string name="delete">Премахване</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d списък</item>
-        <item quantity="other">%1$d списъка</item>
-    </plurals>
     <string name="caldav_server_other">Друг</string>
     <string name="caldav_server_type">Вид на сървъра</string>
     <string name="caldav_server_unknown">Неизвестен</string>
@@ -182,8 +177,6 @@
     <string name="url_invalid_scheme">Трябва да започва с http(s)://</string>
     <string name="url_required">Адресът е задължителен</string>
     <string name="username_required">Потребителското име е задължително</string>
-    <string name="etesync_account_description">Необходим е профил при доставчик на услуга за EteSync.com или собствен сървър</string>
-    <string name="already_subscribed">Вече имате абонамент?</string>
     <string name="sign_in_subtitle">Имате абонамент или покана?</string>
     <string name="show_advanced_settings">Разширени настройки</string>
     <string name="app_settings">Настройки на приложението</string>
@@ -199,7 +192,6 @@
     <string name="contact_developer">Връзка с разработчика</string>
     <string name="send_application_logs">Изпращане на дневника</string>
     <string name="follow_reddit">Присъединете се към r/tasks</string>
-    <string name="follow_twitter">Следвайте @tasks_org</string>
     <string name="source_code">Изходен код</string>
     <string name="third_party_licenses">Лицензи на трети страни</string>
     <string name="terms_of_service">Условия за използване на услугата</string>
@@ -246,10 +238,8 @@
     <string name="done">Готово</string>
     <string name="retry">Повторен опит</string>
     <string name="qr_code">Код за QR</string>
-    <string name="link_desktop_instructions">Отворете настолното приложение на Tasks.org и отворете Добавяне на профил, за да видите кода за QR. След това за да го сканирате докоснете бутона под него.</string>
     <string name="link_desktop_step_1">Отворяне настолното приложение на Tasks.org</string>
     <string name="link_desktop_success">Настолното устройство е свързано!</string>
-    <string name="link_desktop_error">Грешка при свързване на настолното устройство. Опитайте отново.</string>
     <string name="new_list">Създаване на списък</string>
     <string name="list_members">Списък на участниците</string>
     <string name="remove_user">Премахване на потребителя?</string>
@@ -552,4 +542,12 @@
     <string name="mcp_copy">Копиране</string>
     <string name="new_filter">Нов филтър</string>
     <string name="subscription_required">Изисква абонамент</string>
+    <string name="upgrade_blurb_1">Здравейте! Аз съм Алекс. Независимият разработчик, който стои зад Tasks.org</string>
+    <string name="upgrade_blurb_2">Прекарвам хиляди часове в работа по Tasks.org и публикувам изходният код безплатно. За да поддържам работата си, някои възможности изискват абонамент</string>
+    <string name="dialog_pane_title">Диалогов прозорец</string>
+    <string name="above_average">Над средното</string>
+    <string name="expand_subtasks">Отваряне на задачи</string>
+    <string name="collapse_subtasks">Свиване на задачи</string>
+    <string name="lists">Списъци</string>
+    <string name="guest_create_list_message">В момента имате достъп като гост до споделените списъци. За да създавате и синхронизирате свои списъци в облака, ще ви е необходим абонамент за Tasks.org. Можете и да създадете безплатен местен списък, който остава на това устройство. Периодичните обновявания на местоположението подобряват надеждността на ограниченията по местоположение.</string>
 </resources>

@@ -24,7 +24,6 @@
     <string name="TEA_importance_label">ترجیح</string>
     <string name="TEA_title_hint">ٹاسک کا نام</string>
     <string name="FLA_new_filter">نیا فلٹر بنائیں</string>
-    <string name="FLA_search_filter">متماثل \'%s\'</string>
     <string name="sort_created">بلحاظ وقت تخلیق</string>
     <string name="SSD_sort_modified">بلحاظ آخری ترمیم</string>
     <string name="SSD_sort_importance">بلحاظ ترجیح</string>
@@ -140,10 +139,6 @@
         <item quantity="one">وقت</item>
         <item quantity="other">اوقات</item>
     </plurals>
-    <plurals name="task_count">
-        <item quantity="one">%d ٹاسک</item>
-        <item quantity="other">%d ٹاسکس</item>
-    </plurals>
     <string name="tomorrow">آنے والا کل</string>
     <string name="today">آج</string>
     <plurals name="Ntasks">
@@ -239,8 +234,6 @@
     <string name="repeats_from">سے دہراتا ہے</string>
     <string name="list">فہرست</string>
     <string name="badges">نشانات</string>
-    <string name="refresh_purchases">خریداریوں کو ری فریش کریں</string>
-    <string name="subscription">سبسکرپشن</string>
     <string name="help_and_feedback">مدداور تجاویز</string>
     <string name="help">مدد</string>
     <string name="tasker_list_notification">لسٹ نوٹیفیکیشنز</string>
@@ -262,8 +255,6 @@
     <string name="reinitialize_account">دوبارہ شروع کریں</string>
     <string name="logout">لاگ آؤٹ</string>
     <string name="pro_dashclock_extension">ڈیش لاک ایکسٹنشن</string>
-    <string name="collapse_subtasks">ذیلی ٹاسکس کو بند کریں</string>
-    <string name="expand_subtasks">ذیلی ٹاسکس کو کھولیں</string>
     <string name="invalid_backup_file">غلط بیک اپ فائل</string>
     <string name="whats_new">نیا کیا ہے</string>
     <string name="choose_new_location">نئی لوکیشن منتخب کریں</string>
@@ -274,6 +265,5 @@
     <string name="decsync_selection_description">فائل بیسڈ سنکرونائزیشن</string>
     <string name="etesync_selection_description">اینڈ ٹو اینڈ انکرپٹڈ سنکرونائزیشن</string>
     <string name="caldav_selection_description">اوپن انٹرنیٹ میعارات پر مبنی سنکرونائزیشن</string>
-    <string name="choose_synchronization_service">پلیٹ فارم منتخب کریں</string>
     <string name="missing_permissions">حذف شدہ اجازتیں</string>
 </resources>

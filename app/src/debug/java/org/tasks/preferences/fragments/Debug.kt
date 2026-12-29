@@ -12,13 +12,10 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.fragment.compose.content
-import at.bitfire.cert4android.CustomCertStore
 import dagger.hilt.android.AndroidEntryPoint
 import org.tasks.R
 import org.tasks.compose.settings.DebugScreen
-import org.tasks.extensions.Context.toast
 import org.tasks.preferences.BasePreferences
-import org.tasks.themes.TasksSettingsTheme
 import org.tasks.themes.Theme
 import javax.inject.Inject
 
@@ -34,10 +31,7 @@ class Debug : Fragment() {
         container: ViewGroup?,
         savedInstanceState: android.os.Bundle?
     ) = content {
-        TasksSettingsTheme(
-            theme = theme.themeBase.index,
-            primary = theme.themeColor.primaryColor,
-        ) {
+        SettingsTheme(theme) {
             DebugScreen(
                 strictModeVmEnabled = viewModel.strictModeVmEnabled,
                 strictModeThreadEnabled = viewModel.strictModeThreadEnabled,
@@ -50,10 +44,6 @@ class Debug : Fragment() {
                 onCrashOnViolation = { viewModel.updateCrashOnViolation(it) },
                 onUnlockPro = { viewModel.updateUnlockPro(it) },
                 onShowDebugFilters = { viewModel.updateShowDebugFilters(it) },
-                onResetSsl = {
-                    CustomCertStore.getInstance(requireContext()).clearUserDecisions()
-                    context?.toast("SSL certificates reset")
-                },
                 onCrashApp = {
                     throw RuntimeException("Crashed app from debug preferences")
                 },

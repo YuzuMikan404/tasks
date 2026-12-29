@@ -1,5 +1,9 @@
 package org.tasks.compose.settings
 
+import org.tasks.auth.OAuthProvider
+import org.tasks.auth.tasksOrgProvider
+import org.tasks.billing.ModifySubscription
+import org.tasks.billing.modifySubscription
 import org.tasks.compose.components.SymbolIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,14 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -45,9 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.accept
@@ -61,6 +66,18 @@ import tasks.kmp.generated.resources.app_password_save
 import tasks.kmp.generated.resources.app_passwords
 import tasks.kmp.generated.resources.authentication_required
 import tasks.kmp.generated.resources.cancel
+import tasks.kmp.generated.resources.delete
+import tasks.kmp.generated.resources.delete_account
+import tasks.kmp.generated.resources.delete_account_deleted
+import tasks.kmp.generated.resources.delete_account_cancel_subscription
+import tasks.kmp.generated.resources.delete_account_subscription_github
+import tasks.kmp.generated.resources.delete_account_subscription_card
+import tasks.kmp.generated.resources.delete_account_confirmation
+import tasks.kmp.generated.resources.delete_account_confirmation_word
+import tasks.kmp.generated.resources.delete_account_failed
+import tasks.kmp.generated.resources.delete_account_subscription_app_store
+import tasks.kmp.generated.resources.delete_account_subscription_google_play
+import tasks.kmp.generated.resources.delete_account_warning
 import tasks.kmp.generated.resources.delete_tag_confirmation
 import tasks.kmp.generated.resources.email_to_task
 import tasks.kmp.generated.resources.email_to_task_address
@@ -89,21 +106,27 @@ import tasks.kmp.generated.resources.upgrade
 import tasks.kmp.generated.resources.url
 import tasks.kmp.generated.resources.user
 import tasks.kmp.generated.resources.view_tos
-import org.tasks.TasksUrls
 import tasks.kmp.generated.resources.wrong_account
-import tasks.kmp.generated.resources.wrong_account_message
 import tasks.kmp.generated.resources.your_subscription_expired
 import org.tasks.caldav.TasksAccountResponse
 import org.tasks.caldav.TasksAccountResponse.Guest
+import org.tasks.compose.TasksAlertDialog
+import org.tasks.compose.TasksModalBottomSheet
 import org.tasks.compose.components.TasksIcon
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.CaldavAccount.Companion.isPaymentRequired
 import org.tasks.data.entity.CaldavAccount.Companion.isPurchaseTokenInUse
 import org.tasks.data.entity.CaldavAccount.Companion.purchaseTokenInUseAccount
+import org.tasks.TasksUrls
+import org.tasks.viewmodel.DeleteAccountState
 import org.tasks.viewmodel.TasksAccountState
 import org.tasks.kmp.org.tasks.time.DateStyle
 import org.tasks.kmp.org.tasks.time.DateFormatter
 import org.tasks.themes.TasksIcons
+import org.tasks.compose.components.iconOr
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 data class CalendarItem(
     val name: String,
@@ -143,6 +166,10 @@ fun TasksAccountScreen(
     onModifySubscription: () -> Unit,
     onCancelSubscription: () -> Unit,
     onLogout: () -> Unit,
+    showDeleteAccountDialog: Boolean,
+    onDeleteAccount: () -> Unit,
+    onDismissDeleteAccount: () -> Unit,
+    onAccountDeleted: () -> Unit,
     onAcceptTos: () -> Unit,
     onViewTos: () -> Unit,
     onDismissTos: () -> Unit,
@@ -160,6 +187,7 @@ fun TasksAccountScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
     ) {
         Spacer(modifier = Modifier.height(SettingsContentPadding))
 
@@ -177,8 +205,7 @@ fun TasksAccountScreen(
         state.account?.takeIf { !it.error.isNullOrBlank() }?.let { account ->
             ErrorBannerCard(
                 account = account,
-                isGithub = state.isGithub,
-                isApple = state.isApple,
+                provider = account.tasksOrgProvider,
                 hasSubscription = state.hasSubscription,
                 isTasksSubscription = state.isTasksSubscription,
                 onSignIn = onSignIn,
@@ -254,7 +281,7 @@ fun TasksAccountScreen(
                                     modifier = Modifier
                                         .padding(start = SettingsContentPadding)
                                         .size(SettingsIconSize),
-                                    label = shared.icon ?: TasksIcons.LIST,
+                                    label = shared.icon.iconOr(TasksIcons.LIST),
                                     tint = when (shared.color) {
                                         0 -> MaterialTheme.colorScheme.onSurface
                                         else -> Color(shared.color)
@@ -351,7 +378,9 @@ fun TasksAccountScreen(
 
         // Bottom actions card
         Spacer(modifier = Modifier.height(SettingsContentPadding))
-        val showManageRow = state.hasSubscription && !state.isGithub && !state.isGuest
+        val showManageRow = state.hasSubscription &&
+            state.account?.tasksOrgProvider != OAuthProvider.GITHUB &&
+            !state.isGuest
         Column(
             modifier = Modifier.padding(horizontal = SettingsContentPadding),
             verticalArrangement = Arrangement.spacedBy(SettingsCardGap),
@@ -392,7 +421,7 @@ fun TasksAccountScreen(
     // Dialogs
 
     if (showLogoutDialog) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             text = { Text(stringResource(Res.string.logout_warning)) },
             confirmButton = {
@@ -411,8 +440,24 @@ fun TasksAccountScreen(
         )
     }
 
+    if (showDeleteAccountDialog) {
+        DeleteAccountDialog(
+            state = state.deleteAccount,
+            paidProvider = state.paidProvider,
+            onDelete = onDeleteAccount,
+            onOpenSponsor = onOpenSponsor,
+            onDismiss = {
+                if (state.deleteAccount == DeleteAccountState.Deleted) {
+                    onAccountDeleted()
+                } else {
+                    onDismissDeleteAccount()
+                }
+            },
+        )
+    }
+
     if (showRegenerateDialog) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = { showRegenerateDialog = false },
             title = { Text(stringResource(Res.string.regenerate_email_address)) },
             text = { Text(stringResource(Res.string.regenerate_email_address_confirmation)) },
@@ -433,7 +478,7 @@ fun TasksAccountScreen(
     }
 
     if (deletePasswordId != null && deletePasswordDescription != null) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = {
                 deletePasswordId = null
                 deletePasswordDescription = null
@@ -464,7 +509,7 @@ fun TasksAccountScreen(
 
     if (showDescriptionDialog) {
         var description by remember { mutableStateOf("") }
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = { showDescriptionDialog = false },
             title = { Text(stringResource(Res.string.app_password_enter_description)) },
             text = {
@@ -518,7 +563,7 @@ fun TasksAccountScreen(
     }
 
     if (state.showTosDialog) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = onDismissTos,
             title = { Text(stringResource(Res.string.tos_updated_title)) },
             confirmButton = {
@@ -541,20 +586,26 @@ fun TasksAccountScreen(
 
     // Bottom sheet
     if (showManageSheet) {
-        ModalBottomSheet(
+        TasksModalBottomSheet(
             onDismissRequest = { showManageSheet = false },
             sheetState = rememberModalBottomSheetState(),
         ) {
             ManageSubscriptionSheetContent(
                 onUpgrade = {},
-                onModify = {
+                onChangePlan = {
                     showManageSheet = false
                     onModifySubscription()
+                },
+                onOpenSponsorPage = {
+                    showManageSheet = false
+                    onOpenSponsor()
                 },
                 onCancel = {
                     showManageSheet = false
                     onCancelSubscription()
                 },
+                modifyAction = state.subscriptionProvider
+                    .modifySubscription(unattributed = ModifySubscription.CHANGE_PLAN),
                 showUpgrade = false,
                 modifier = Modifier.navigationBarsPadding(),
             )
@@ -565,8 +616,7 @@ fun TasksAccountScreen(
 @Composable
 private fun ErrorBannerCard(
     account: CaldavAccount,
-    isGithub: Boolean,
-    isApple: Boolean,
+    provider: OAuthProvider,
     hasSubscription: Boolean,
     isTasksSubscription: Boolean,
     onSignIn: () -> Unit,
@@ -584,15 +634,11 @@ private fun ErrorBannerCard(
     when {
         account.error.isPurchaseTokenInUse() -> {
             title = stringResource(Res.string.wrong_account)
-            summary = stringResource(
-                Res.string.wrong_account_message,
-                account.error.purchaseTokenInUseAccount() ?: "",
-                TasksUrls.SUPPORT_EMAIL,
-            )
+            summary = conflictingAccountMessage(account.error.purchaseTokenInUseAccount())
             onClick = onSignIn
         }
         account.isPaymentRequired() -> {
-            if (isGithub) {
+            if (provider == OAuthProvider.GITHUB) {
                 title = null
                 summary = stringResource(Res.string.insufficient_sponsorship)
                 onClick = onOpenSponsor
@@ -608,9 +654,9 @@ private fun ErrorBannerCard(
         }
         account.isLoggedOut() -> {
             title = stringResource(
-                when {
-                    isGithub -> Res.string.sign_in_with_github
-                    isApple -> Res.string.sign_in_with_apple
+                when (provider) {
+                    OAuthProvider.GITHUB -> Res.string.sign_in_with_github
+                    OAuthProvider.APPLE -> Res.string.sign_in_with_apple
                     else -> Res.string.sign_in_with_google
                 }
             )
@@ -696,7 +742,7 @@ private fun NewPasswordDialog(
     val urlLabel = stringResource(Res.string.url)
     val userLabel = stringResource(Res.string.user)
     val passwordLabel = stringResource(Res.string.password)
-    AlertDialog(
+    TasksAlertDialog(
         onDismissRequest = {},
         title = { Text(stringResource(Res.string.app_password_save)) },
         text = {
@@ -769,7 +815,7 @@ private fun CalendarSelectionDialog(
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    TasksAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.email_to_task_calendar)) },
         text = {
@@ -803,6 +849,99 @@ private fun CalendarSelectionDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun DeleteAccountDialog(
+    state: DeleteAccountState,
+    paidProvider: String?,
+    onDelete: () -> Unit,
+    onOpenSponsor: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (state == DeleteAccountState.Deleted) {
+        TasksAlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(Res.string.delete_account)) },
+            text = { Text(stringResource(Res.string.delete_account_deleted)) },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(Res.string.ok))
+                }
+            },
+        )
+        return
+    }
+    val uriHandler = LocalUriHandler.current
+    var typed by rememberSaveable { mutableStateOf("") }
+    val deleting = state == DeleteAccountState.Deleting
+    val confirmationWord = stringResource(Res.string.delete_account_confirmation_word)
+    val confirmed = typed.trim().equals(confirmationWord, ignoreCase = true)
+    TasksAlertDialog(
+        onDismissRequest = { if (!deleting) onDismiss() },
+        title = { Text(stringResource(Res.string.delete_account)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(SettingsCardGap),
+            ) {
+                Text(stringResource(Res.string.delete_account_warning))
+                val billing: Pair<StringResource, (() -> Unit)?>? = when (paidProvider) {
+                    TasksAccountResponse.PROVIDER_STRIPE ->
+                        Res.string.delete_account_subscription_card to null
+                    TasksAccountResponse.PROVIDER_PLAY, "google_play" ->
+                        Res.string.delete_account_subscription_google_play to
+                            { uriHandler.openUri(TasksUrls.GOOGLE_PLAY_SUBSCRIPTIONS) }
+                    TasksAccountResponse.PROVIDER_APPLE ->
+                        Res.string.delete_account_subscription_app_store to
+                            { uriHandler.openUri(TasksUrls.APP_STORE_SUBSCRIPTIONS) }
+                    TasksAccountResponse.PROVIDER_GITHUB_SPONSOR ->
+                        Res.string.delete_account_subscription_github to onOpenSponsor
+                    else -> null
+                }
+                billing?.let { (message, manage) ->
+                    Text(stringResource(message))
+                    manage?.let {
+                        TextButton(onClick = it) {
+                            Text(stringResource(Res.string.delete_account_cancel_subscription))
+                        }
+                    }
+                }
+                Text(stringResource(Res.string.delete_account_confirmation, confirmationWord))
+                val failed = state == DeleteAccountState.Failed
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    singleLine = true,
+                    enabled = !deleting,
+                    isError = failed,
+                    supportingText = if (failed) {
+                        { Text(stringResource(Res.string.delete_account_failed)) }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            if (deleting) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            } else {
+                TextButton(
+                    onClick = onDelete,
+                    enabled = confirmed,
+                ) {
+                    Text(stringResource(Res.string.delete))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !deleting) {
                 Text(stringResource(Res.string.cancel))
             }
         },

@@ -16,15 +16,14 @@ import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
 import org.tasks.PlatformConfiguration
 import org.tasks.R
+import org.tasks.auth.SignInActivity
 import org.tasks.billing.Inventory
 import org.tasks.billing.PurchaseActivity
-import org.tasks.billing.PurchaseActivityViewModel.Companion.EXTRA_NAME_YOUR_PRICE
-import org.tasks.billing.PurchaseActivityViewModel.Companion.EXTRA_SHOW_MORE_OPTIONS
-import org.tasks.billing.PurchaseActivityViewModel.Companion.EXTRA_SOURCE
+import org.tasks.billing.PurchaseActivity.Companion.EXTRA_NAME_YOUR_PRICE
+import org.tasks.billing.PurchaseActivity.Companion.EXTRA_SOURCE
 import org.tasks.compose.settings.WorksWithScreen
 import org.tasks.extensions.Context.openUri
 import org.tasks.preferences.BasePreferences
-import org.tasks.themes.TasksSettingsTheme
 import org.tasks.themes.Theme
 import javax.inject.Inject
 
@@ -40,21 +39,24 @@ class WorksWith : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ) = content {
-        TasksSettingsTheme(
-            theme = theme.themeBase.index,
-            primary = theme.themeColor.primaryColor,
-        ) {
+        SettingsTheme(theme) {
             WorksWithScreen(
                 configuration = configuration,
-                hasSubscription = inventory.hasPro,
+                hasTasksAccount = inventory.hasTasksAccount,
+                hasCloudSubscription = inventory.hasTasksSubscription,
                 onLinkClick = { context?.openUri(it) },
                 onMcpSettingsClick = {},
                 onPricingClick = {
                     startActivity(
                         Intent(context, PurchaseActivity::class.java)
                             .putExtra(EXTRA_NAME_YOUR_PRICE, false)
-                            .putExtra(EXTRA_SHOW_MORE_OPTIONS, true)
                             .putExtra(EXTRA_SOURCE, "works_with")
+                    )
+                },
+                onSignInClick = {
+                    startActivity(
+                        Intent(context, SignInActivity::class.java)
+                            .putExtra(SignInActivity.EXTRA_SOURCE, "works_with")
                     )
                 },
                 bottomInsets = {

@@ -77,6 +77,7 @@
     <string name="legal_disclosure_prefix_using">Dengan menggunakan Tasks.org</string>
     <string name="accept">Terima</string>
     <string name="search_no_results">Tidak ada hasil</string>
+    <string name="action_create_new_task">Buat tugas baru</string>
     <string name="subscription_required_description">Buka kunci semua fitur mulai dari $1 USD/tahun</string>
     <string name="add_task">Tambah tugas</string>
     <string name="wear_install_app">Instal di ponsel</string>
@@ -117,8 +118,6 @@
     <string name="supporter_summary">%1$s - Terima kasih!</string>
     <string name="sign_in_to_connect">Masuk untuk menghubungkan akun Tasks.org Anda</string>
     <string name="guest">Tamu</string>
-    <string name="donate">Donasi</string>
-    <string name="donate_nag">Pertimbangkan untuk menunjukkan dukungan Anda dengan donasi!</string>
     <string name="manage_subscription">Ubah/perbarui langganan</string>
     <string name="button_unsubscribe">Batalkan langganan</string>
     <string name="local_lists">Daftar lokal</string>
@@ -173,9 +172,6 @@
     <string name="discard_changes">Buang perubahan?</string>
     <string name="discard">Buang</string>
     <string name="delete">Hapus</string>
-    <plurals name="list_count">
-        <item quantity="other">daftar %1$d</item>
-    </plurals>
     <string name="caldav_server_other">Lainnya</string>
     <string name="caldav_server_type">Tipe server</string>
     <string name="caldav_server_unknown">Tidak diketahui</string>
@@ -187,8 +183,6 @@
     <string name="url_invalid_scheme">Harus diawali dengan http(s)://</string>
     <string name="url_required">URL diperlukan</string>
     <string name="username_required">Nama pengguna diperlukan</string>
-    <string name="etesync_account_description">Membutuhkan akun EteSync.com atau server hosting-mandiri</string>
-    <string name="already_subscribed">Sudah berlangganan?</string>
     <string name="sign_in_subtitle">Sudah berlangganan atau diundang sebagai tamu?</string>
     <string name="show_advanced_settings">Tampilkan pengaturan lanjutan</string>
     <string name="app_settings">Pengaturan aplikasi</string>
@@ -204,7 +198,6 @@
     <string name="contact_developer">Hubungi pengembang</string>
     <string name="send_application_logs">Kirim log aplikasi</string>
     <string name="follow_reddit">Gabung r/tasks</string>
-    <string name="follow_twitter">Ikuti @tasks_org</string>
     <string name="source_code">Kode sumber</string>
     <string name="third_party_licenses">Lisensi pihak ketiga</string>
     <string name="terms_of_service">Ketentuan layanan</string>
@@ -263,13 +256,11 @@
     <string name="caldav_server_mailbox_org">Mailbox.org</string>
     <string name="link_desktop">Tautkan aplikasi desktop</string>
     <string name="link_desktop_description">Buka kunci aplikasi desktop dengan langganan Google Play Anda</string>
-    <string name="link_desktop_instructions">Buka aplikasi desktop Tasks.org lalu masuk ke Tambah Akun untuk melihat kode QR. Kemudian ketuk tombol di bawah untuk memindainya.</string>
     <string name="link_desktop_step_1">Buka aplikasi desktop Tasks.org</string>
     <string name="link_desktop_step_2">Klik '%1$s' lalu pilih '%2$s'</string>
     <string name="link_desktop_step_3">Pilih '%1$s'</string>
     <string name="scan_qr_code">Pindai Kode QR</string>
     <string name="link_desktop_success">Desktop berhasil ditautkan!</string>
-    <string name="link_desktop_error">Gagal menautkan desktop. Silakan coba lagi.</string>
     <string name="unlock_pro_scan_heading">Pindai kode QR di aplikasi Tasks.org Android</string>
     <string name="unlock_pro_step_1">Buka Tasks.org di ponsel Anda</string>
     <string name="unlock_pro_step_2">Ketuk '%1$s', lalu ketuk '%2$s'</string>
@@ -283,34 +274,25 @@
     <string name="error_no_sponsorship">Tidak ada sponsorship yang ditemukan</string>
     <string name="error_sponsorship_delay">Sponsorship baru mungkin tidak langsung tersedia, coba lagi dalam beberapa menit.</string>
     <string name="error_contact_support">Jika Anda terus mengalami masalah, hubungi %1$s</string>
-    <string name="sponsor_on_github">Jadi sponsor di GitHub</string>
     <string name="unlock_pro_opening_browser">Membuka browser…</string>
     <string name="google_play_subscription">Langganan Google Play</string>
     <string name="github_sponsorship">Sponsorship GitHub</string>
     <string name="error_github_verification_failed">Verifikasi gagal. Silakan coba lagi.</string>
-    <string name="pricing_subtitle">Gratis dan open source. Langganan mendukung pengembangan dan membuka fitur tambahan.</string>
     <string name="pricing_cloud_description">Buka semua fitur dalam aplikasi dan hubungkan ke sinkronisasi Tasks.org Cloud.</string>
-    <string name="pricing_from">Mulai dari %1$s</string>
     <string name="pricing_nyp_description">Pilih sendiri harga langganan Anda. Membuka semua fitur dalam aplikasi.</string>
     <string name="pricing_recommended">Direkomendasikan</string>
     <string name="annual">Tahunan</string>
     <string name="monthly">Bulanan</string>
     <string name="restore_purchases">Pulihkan pembelian</string>
-    <string name="pricing_cloud_annual_note">Ditagih tahunan (%1$s)</string>
     <string name="pricing_cloud_monthly_note">Ditagih bulanan</string>
-    <string name="pricing_cloud_feature_1">Sinkronisasi instan antara Android dan desktop</string>
     <string name="pricing_cloud_feature_2">Berbagi daftar dengan Teman &amp; Keluarga</string>
     <string name="pricing_cloud_feature_3">Email-ke-tugas dengan kotak masuk pribadi</string>
-    <string name="pricing_cloud_feature_4">Hubungkan ke Apple Reminders di iOS</string>
     <string name="pricing_nyp_feature_1">Tema dan ikon kustom</string>
     <string name="pricing_nyp_feature_2">Sinkronisasi self-hosted dengan CalDAV dan EteSync</string>
     <string name="pricing_nyp_feature_3">Dukung perangkat lunak open source</string>
-    <string name="pricing_subscribe_google_play">Berlangganan di Google Play</string>
-    <string name="pricing_sponsor">Atau jadi sponsor di GitHub seharga %1$s</string>
     <string name="subscription_not_found">Langganan Tasks.org Cloud Anda tidak ditemukan. Jika Anda yakin ini adalah kesalahan, hubungi %1$s</string>
     <string name="create_a_list">Buat daftar</string>
     <string name="cloud_onboarding_welcome_title">Selamat datang di Tasks.org Cloud</string>
-    <string name="cloud_onboarding_welcome_body">Masuk dengan Google untuk membuat akun Tasks.org Cloud Anda</string>
     <string name="cloud_onboarding_not_now">Nanti saja</string>
     <string name="cloud_onboarding_faq_title">Pertanyaan yang sering diajukan</string>
     <string name="cloud_onboarding_create_list_title">Mari mulai</string>
@@ -599,7 +581,6 @@
     <string name="mcp_copy">Salin</string>
     <string name="new_filter">Buat filter baru</string>
     <string name="sign_in_with_apple">Masuk dengan Apple</string>
-    <string name="mcp_server_summary">Izinkan asisten AI di komputer ini membaca dan mengelola data Anda</string>
     <string name="mcp_server_enable">Sajikan data Anda melalui MCP</string>
     <string name="mcp_server_enable_summary">Hanya berjalan di komputer ini, pada 127.0.0.1. Tidak ada yang terekspos ke jaringan.</string>
     <string name="mcp_status_running">Berjalan pada port %1$d</string>
@@ -614,7 +595,7 @@
     <string name="mcp_tools">Alat</string>
     <string name="mcp_tools_summary">Alat yang Anda nonaktifkan tidak akan pernah ditawarkan kepada asisten, sehingga asisten tidak dapat meminta Anda untuk mengaktifkannya kembali. Server akan dimulai ulang.</string>
     <string name="mcp_tools_enabled">%1$d dari %2$d diaktifkan</string>
-    <string name="mcp_tools_group_tasks">Tugas</string>
+    <string name="tasks">Tugas</string>
     <string name="mcp_tools_group_accounts">Akun sinkronisasi</string>
     <string name="mcp_connect">Hubungkan asisten</string>
     <string name="mcp_connect_summary">Salin ini ke asisten Anda, lalu mulai ulang asisten tersebut. Token sudah disertakan, jadi jaga kerahasiaannya.</string>
@@ -672,4 +653,12 @@
     <string name="repeat_monthly_on_last_day">Setiap bulan pada hari terakhir</string>
     <string name="repeat_monthly_last_day">hari terakhir</string>
     <string name="subscription_required">Langganan diperlukan</string>
+    <string name="upgrade_blurb_1">Hi. Nama saya Alex. Saya adalah pengembang independen dibelakang aplikasi Tasks.org</string>
+    <string name="upgrade_blurb_2">Saya telah menghabiskan ribuan jam bekerja pada Tasks.org, dan saya mempublikasikan semua kode sumber online secara gratis. Untuk mendukung pekerjaan saya, beberapa fitur memerlukan berlangganan</string>
+    <string name="dialog_pane_title">Dialog</string>
+    <string name="above_average">Diatas rata-rata</string>
+    <string name="expand_subtasks">Lebarkan subtugas</string>
+    <string name="collapse_subtasks">Ciutkan subtugas</string>
+    <string name="lists">Daftar</string>
+    <string name="guest_create_list_message">Saat ini Anda memiliki akses tamu ke daftar bersama. Untuk membuat dan menyinkronkan daftar pribadi Anda sendiri ke cloud, Anda memerlukan langganan Tasks.org. Atau, Anda dapat membuat daftar lokal gratis yang tetap berada di perangkat ini.</string>
 </resources>

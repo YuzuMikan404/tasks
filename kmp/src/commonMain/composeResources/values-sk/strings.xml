@@ -22,6 +22,7 @@
     <string name="wear_install_app">Inštalovať do telefónu</string>
     <string name="wear_unknown_error">Neznáma chyba</string>
     <string name="search_no_results">Žiadne výsledky</string>
+    <string name="action_create_new_task">Vytvoriť novú úlohu</string>
     <string name="subscription_required_description">Odomknite všetky funkcie za smiešny 1 dolár ročne</string>
     <string name="add_task">Pridať úlohu</string>
     <string name="filter_snoozed">Odložené</string>
@@ -91,7 +92,6 @@
     <string name="display_name">Zobrazované meno</string>
     <string name="price_per_month_with_currency">%1$s mesačne</string>
     <string name="price_per_year_with_currency">%1$s ročne</string>
-    <string name="donate_nag">Zvážte podporenie projektu dobrovoľným príspevkom!</string>
     <string name="manage_subscription">Upraviť predplatné</string>
     <string name="button_unsubscribe">Zrušiť predplatné</string>
     <string name="local_lists">Zoznamy iba na tomto zariadení</string>
@@ -137,11 +137,6 @@
     <string name="discard_changes">Zahodiť zmeny?</string>
     <string name="discard">Zahodiť</string>
     <string name="delete">Zmazať</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d zoznam</item>
-        <item quantity="few">%1$d zoznamy</item>
-        <item quantity="other">%1$d zoznamov</item>
-    </plurals>
     <string name="caldav_server_other">Ďalšie</string>
     <string name="caldav_server_type">Typ servera</string>
     <string name="caldav_server_unknown">Neznámy</string>
@@ -153,7 +148,6 @@
     <string name="url_invalid_scheme">Musí sa začínať http(s)://</string>
     <string name="url_required">Vyžaduje sa URL</string>
     <string name="username_required">Vyžaduje sa meno užívateľa</string>
-    <string name="etesync_account_description">Vyžaduje účet na EteSync.com alebo vlastný server</string>
     <string name="show_advanced_settings">Zobraziť pokročilé možnosti</string>
     <string name="app_settings">Nastavenia aplikácie</string>
     <string name="whats_new">Čo je nové</string>
@@ -164,7 +158,6 @@
     <string name="contact_developer">Spojiť sa s vývojárom</string>
     <string name="send_application_logs">Odoslať záznamy z aplikácie</string>
     <string name="follow_reddit">Pripojte sa k r/tasks</string>
-    <string name="follow_twitter">Sledujte @tasks_org</string>
     <string name="source_code">Zdrojový kód</string>
     <string name="third_party_licenses">Licencie tretích strán</string>
     <string name="privacy_policy">Ochrana súkromia</string>
@@ -474,4 +467,11 @@
     <string name="mcp_tools_group_reminders">Pripomienky</string>
     <string name="mcp_copy">Kopírovať</string>
     <string name="new_filter">Vytvoriť nový filter</string>
+    <string name="upgrade_blurb_1">Ahoj! Volám sa Alex a som nezávislý vývojár aplikácie Tasks.org</string>
+    <string name="upgrade_blurb_2">Prácou na Tasks.org som strávil tisíce hodín a bez nároku na odmenu zverejňujem všetok zdrojový kód online. Za účelom podpory mojej práce niektoré funkcie aplikácie vyžadujú predplatné</string>
+    <string name="dialog_pane_title">Dialógové okno</string>
+    <string name="above_average">Nadpriemerné</string>
+    <string name="expand_subtasks">Rozbaliť podúlohy</string>
+    <string name="collapse_subtasks">Zbaliť podúlohy</string>
+    <string name="lists">Zoznamy</string>
 </resources>

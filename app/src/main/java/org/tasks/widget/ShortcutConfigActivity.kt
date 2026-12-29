@@ -1,24 +1,30 @@
 package org.tasks.widget
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.textfield.TextInputEditText
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import org.tasks.R
+import org.tasks.ShortcutManager.ShortcutResult
 import org.tasks.Strings.isNullOrEmpty
-import org.tasks.analytics.Firebase
 import org.tasks.compose.FilterSelectionActivity.Companion.launch
 import org.tasks.compose.FilterSelectionActivity.Companion.registerForFilterPickerResult
 import org.tasks.data.UUIDHelper
@@ -37,7 +43,6 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class ShortcutConfigActivity : ThemedInjectingAppCompatActivity(), ColorPalettePicker.ColorPickedCallback {
     @Inject lateinit var defaultFilterProvider: DefaultFilterProvider
-    @Inject lateinit var firebase: Firebase
 
     private lateinit var toolbar: Toolbar
     private lateinit var shortcutList: TextInputEditText
@@ -47,6 +52,7 @@ class ShortcutConfigActivity : ThemedInjectingAppCompatActivity(), ColorPaletteP
 
     private var selectedFilter: Filter? = null
     private var selectedTheme = 0
+    private val viewModel: ShortcutConfigViewModel by viewModels()
     private val listPickerResult = registerForFilterPickerResult {
         if (selectedFilter != null && selectedFilter!!.title == getShortcutName()) {
             shortcutName.text = null
@@ -93,6 +99,11 @@ class ShortcutConfigActivity : ThemedInjectingAppCompatActivity(), ColorPaletteP
             selectedTheme = savedInstanceState.getInt(EXTRA_THEME)
         }
         updateFilterAndTheme()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.results.collect(::onResult)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -141,20 +152,31 @@ class ShortcutConfigActivity : ThemedInjectingAppCompatActivity(), ColorPaletteP
     private fun getShortcutName(): String = shortcutName.text.toString().trim { it <= ' ' }
 
     private fun save() {
+        if (isFinishing) {
+            return
+        }
+
         val filterId = defaultFilterProvider.getFilterPreferenceValue(selectedFilter!!)
-        ShortcutManagerCompat.requestPinShortcut(
-            this,
-            ShortcutInfoCompat.Builder(this, UUIDHelper.newUUID())
-                .setShortLabel(
-                    getShortcutName().takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
-                )
-                .setIntent(TaskIntents.getTaskListByIdIntent(this, filterId))
-                .setIcon(IconCompat.createWithResource(this, ThemeColor.ICONS[themeIndex]))
-                .build(),
-            null,
-        )
-        firebase.logEvent(R.string.event_create_shortcut, R.string.param_type to "shortcut_config")
-        finish()
+        val shortcut = ShortcutInfoCompat.Builder(this, UUIDHelper.newUUID())
+            .setShortLabel(
+                getShortcutName().takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+            )
+            .setIntent(TaskIntents.getTaskListByIdIntent(this, filterId))
+            .setIcon(IconCompat.createWithResource(this, ThemeColor.ICONS[themeIndex]))
+            .build()
+
+        viewModel.save(shortcut, launcherRequest = intent?.action == Intent.ACTION_CREATE_SHORTCUT)
+    }
+
+    private fun onResult(result: ShortcutResult) {
+        when (result) {
+            is ShortcutResult.Created -> {
+                result.resultIntent?.let { setResult(RESULT_OK, it) }
+                finish()
+            }
+            ShortcutResult.Failed ->
+                Toast.makeText(applicationContext, R.string.shortcut_creation_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onColorPicked(index: Int) {

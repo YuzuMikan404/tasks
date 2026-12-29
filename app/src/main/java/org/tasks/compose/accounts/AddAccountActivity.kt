@@ -15,17 +15,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.todoroo.astrid.gtasks.auth.GtasksLoginActivity
 import dagger.hilt.android.AndroidEntryPoint
 import org.tasks.R
+import org.tasks.analytics.AnalyticsEvents
 import org.tasks.analytics.Firebase
 import org.tasks.auth.SignInActivity
 import org.tasks.billing.Inventory
 import org.tasks.billing.PurchaseActivity
-import org.tasks.billing.PurchaseActivityViewModel.Companion.EXTRA_FEATURE
-import org.tasks.billing.PurchaseActivityViewModel.Companion.EXTRA_NAME_YOUR_PRICE
-import org.tasks.billing.PurchaseActivityViewModel.Companion.EXTRA_SOURCE
+import org.tasks.billing.PurchaseActivity.Companion.EXTRA_NAME_YOUR_PRICE
+import org.tasks.billing.PurchaseActivity.Companion.EXTRA_SOURCE
 import org.tasks.caldav.CaldavSignInActivity
 import org.tasks.etebase.EtebaseSignInActivity
 import org.tasks.extensions.Context.openUri
 import org.tasks.preferences.TasksPreferences
+import org.tasks.sync.microsoft.MicrosoftSignInDialogs
 import org.tasks.sync.microsoft.MicrosoftSignInViewModel
 import org.tasks.themes.TasksSettingsTheme
 import org.tasks.themes.Theme
@@ -55,7 +56,8 @@ class AddAccountActivity : ComponentActivity() {
                     Platform.CALDAV,
                     Platform.ETEBASE -> doSignIn(platform)
                     Platform.DAVX5 -> doOpenUrl(platform)
-                    else -> {}
+                    Platform.GOOGLE_TASKS,
+                    Platform.MICROSOFT -> {}
                 }
             }
         } else {
@@ -76,7 +78,10 @@ class AddAccountActivity : ComponentActivity() {
     private fun doSignIn(platform: Platform) {
         when (platform) {
             Platform.TASKS_ORG ->
-                syncLauncher.launch(Intent(this, SignInActivity::class.java))
+                syncLauncher.launch(
+                    Intent(this, SignInActivity::class.java)
+                        .putExtra(SignInActivity.EXTRA_SOURCE, AnalyticsEvents.SOURCE_ADD_ACCOUNT)
+                )
             Platform.GOOGLE_TASKS ->
                 syncLauncher.launch(Intent(this, GtasksLoginActivity::class.java))
             Platform.MICROSOFT ->
@@ -96,7 +101,6 @@ class AddAccountActivity : ComponentActivity() {
         purchaseLauncher.launch(
             Intent(this, PurchaseActivity::class.java)
                 .putExtra(EXTRA_NAME_YOUR_PRICE, nameYourPrice)
-                .putExtra(EXTRA_FEATURE, platform.featureTitle)
                 .putExtra(EXTRA_SOURCE, platform.name)
         )
     }
@@ -163,6 +167,7 @@ class AddAccountActivity : ComponentActivity() {
                         firebase.logEvent(R.string.event_onboarding_name_your_price)
                     },
                 )
+                MicrosoftSignInDialogs(microsoftVM)
             }
         }
     }

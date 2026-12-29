@@ -19,6 +19,7 @@ import org.tasks.data.db.SuspendDbUtils.eachChunk
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_CALDAV
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_LOCAL
+import org.tasks.data.entity.CaldavAccount.Companion.TYPE_MICROSOFT
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_OPENTASKS
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_TASKS
 import org.tasks.data.entity.CaldavCalendar
@@ -101,6 +102,15 @@ abstract class CaldavDao(private val database: Database) {
     @Query("SELECT * FROM caldav_accounts WHERE cda_id = :id")
     abstract suspend fun getAccount(id: Long): CaldavAccount?
 
+    @Query(
+        "SELECT * FROM caldav_accounts " +
+        "WHERE cda_account_type = $TYPE_MICROSOFT AND (cda_username = :subject " +
+        "OR cda_username = :preferredUsername COLLATE NOCASE OR cda_username = :email COLLATE NOCASE) " +
+        "ORDER BY (cda_username = :subject) DESC, (cda_username = :preferredUsername COLLATE NOCASE) DESC, cda_id ASC " +
+        "LIMIT 1"
+    )
+    abstract suspend fun findMicrosoftAccount(subject: String, preferredUsername: String?, email: String?): CaldavAccount?
+
     @Query("SELECT * FROM caldav_accounts WHERE cda_id = :id")
     abstract fun watchAccount(id: Long): Flow<CaldavAccount?>
 
@@ -137,8 +147,20 @@ ORDER BY CASE cda_account_type
     @Query("UPDATE caldav_accounts SET cda_password = :password WHERE cda_id = :id")
     abstract suspend fun setPassword(id: Long, password: String?)
 
+    @Query("UPDATE caldav_accounts SET cda_password = :password WHERE cda_id = :id AND cda_password = :expected")
+    abstract suspend fun replacePassword(id: Long, expected: String, password: String): Int
+
+    @Query("UPDATE caldav_accounts SET cda_username = :username WHERE cda_id = :id")
+    abstract suspend fun setUsername(id: Long, username: String)
+
     @Query("UPDATE caldav_accounts SET cda_error = :error WHERE cda_id = :id")
     abstract suspend fun setError(id: Long, error: String?)
+
+    @Query("UPDATE caldav_accounts SET cda_url = :url, cda_password = :password, cda_error = '' WHERE cda_id = :id")
+    abstract suspend fun setVerified(id: Long, url: String, password: String)
+
+    @Query("UPDATE caldav_accounts SET cda_password = :password, cda_error = :error WHERE cda_id = :id")
+    abstract suspend fun setPasswordAndError(id: Long, password: String, error: String)
 
     @Query("UPDATE caldav_accounts SET cda_last_sync = :lastSync WHERE cda_id = :id")
     abstract suspend fun setLastSync(id: Long, lastSync: Long)
@@ -325,6 +347,28 @@ WHERE cd_task IN (:tasks)
     @Query("SELECT * FROM caldav_tasks WHERE cd_calendar = :calendar AND cd_remote_id = :remoteId")
     abstract suspend fun getTaskByRemoteId(calendar: String, remoteId: String): CaldavTask?
 
+    @Query("""
+        SELECT * FROM caldav_tasks
+        WHERE cd_calendar = :calendar
+          AND cd_remote_id = :remoteId
+          AND cd_remote_parent = :remoteParent
+        LIMIT 1
+    """)
+    internal abstract suspend fun getChildByRemoteIdInternal(
+        calendar: String,
+        remoteId: String,
+        remoteParent: String,
+    ): CaldavTask?
+
+    suspend fun getChildByRemoteId(
+        calendar: String,
+        remoteId: String,
+        remoteParent: String,
+    ): CaldavTask? {
+        require(remoteParent.isNotBlank()) { "remoteParent is required" }
+        return getChildByRemoteIdInternal(calendar, remoteId, remoteParent)
+    }
+
     @Query("SELECT * FROM caldav_tasks WHERE cd_task = :taskId")
     abstract suspend fun getTasks(taskId: Long): List<CaldavTask>
 
@@ -433,59 +477,42 @@ GROUP BY caldav_lists.cdl_uuid
     @Transaction
     open suspend fun move(
         task: TaskContainer,
-        previousParent: Long,
         newParent: Long,
-        newPosition: Long?,
-    ) {
-        Logger.d("CaldavDao") { "move task=$task previousParent=$previousParent newParent=$newParent newPosition=$newPosition" }
-        val previousPosition = task.caldavSortOrder
-        if (newPosition != null) {
-            if (newParent == previousParent && newPosition < previousPosition) {
-                shiftDown(task.caldav!!, newParent, newPosition, previousPosition)
-            } else {
-                val list =
-                    newParent.takeIf { it > 0 }?.let { getTask(it)?.calendar } ?: task.caldav!!
-                shiftDown(list, newParent, newPosition)
-            }
+        after: Long? = null,
+        before: Long? = null,
+    ): Boolean {
+        Logger.d("CaldavDao") { "move task=$task newParent=$newParent after=$after before=$before" }
+        val list = newParent.takeIf { it > 0 }?.let { getTask(it)?.calendar } ?: task.caldav!!
+        val siblings = getSiblings(list, newParent).filter { it.id != task.id }
+        val index = siblings.insertionIndex(after, before)
+        val current = task.task.order ?: task.task.creationDate.toAppleEpoch()
+        val keys = siblings.map { it.sortOrder }.strictlyIncreasing()
+        val position = slot(current, keys.getOrNull(index - 1), keys.getOrNull(index)) ?: return false
+        val placed = (keys.take(index) + position + keys.drop(index)).strictlyIncreasing()
+        val shifted = siblings.zip(placed.take(index) + placed.drop(index + 1))
+            .filter { (sibling, key) -> sibling.sortOrder != key }
+            .map { (sibling, key) -> sibling.task.apply { order = key } }
+        if (shifted.isEmpty() && position == current) {
+            return false
         }
-        task.task.order = newPosition
-        setTaskOrder(task.id, newPosition)
-        database.dirtyDao().setDirty(listOf(task.id))
-    }
-
-    @Transaction
-    open suspend fun shiftDown(calendar: String, parent: Long, from: Long, to: Long? = null) {
-        Logger.d("CaldavDao") { "shiftDown calendar=$calendar parent=$parent from=$from to=$to" }
-        val updated = ArrayList<Task>()
-        val tasks = getTasksToShift(calendar, parent, from, to)
-        for (i in tasks.indices) {
-            val task = tasks[i]
-            val current = from + i
-            if (task.sortOrder == current) {
-                val task = task.task
-                task.order = current + 1
-                updated.add(task)
-            } else if (task.sortOrder > current) {
-                break
-            }
-        }
-        updateTasks(updated)
-        database.dirtyDao().setDirty(updated.map(Task::id))
+        updateTasks(shifted)
+        task.task.order = position
+        setTaskOrder(task.id, position)
+        database.dirtyDao().setDirty(shifted.map(Task::id) + task.id)
+        return true
     }
 
     @Query("""
-SELECT tasks.*, caldav_tasks.*, $ORDER_BY_MANUAL AS primary_sort
+SELECT tasks.*, caldav_tasks.*
 FROM caldav_tasks
          INNER JOIN tasks ON _id = cd_task
 WHERE cd_calendar = :calendar
   AND parent = :parent
   AND cd_deleted = 0
   AND deleted = 0
-  AND primary_sort >= :from
-  AND primary_sort < IFNULL(:to, ${Long.MAX_VALUE})
-ORDER BY primary_sort
+ORDER BY $ORDER_BY_MANUAL, UPPER(tasks.title)
     """)
-    internal abstract suspend fun getTasksToShift(calendar: String, parent: Long, from: Long, to: Long?): List<CaldavTaskContainer>
+    internal abstract suspend fun getSiblings(calendar: String, parent: Long): List<CaldavTaskContainer>
 
     @Query("UPDATE caldav_lists SET cdl_order = $NO_ORDER")
     abstract suspend fun resetOrders()
@@ -498,6 +525,30 @@ ORDER BY primary_sort
 
     @Query("UPDATE caldav_lists SET cdl_last_sync = 0, cdl_ctag = NULL WHERE cdl_account = :account")
     abstract suspend fun resetLastSync(account: String)
+
+    @Query("""
+UPDATE caldav_tasks SET cd_etag = NULL
+WHERE cd_calendar IN (
+    SELECT cdl_uuid FROM caldav_lists
+    INNER JOIN caldav_accounts ON cdl_account = cda_uuid
+    WHERE cda_account_type IN (:accountTypes)
+)
+""")
+    abstract suspend fun clearETags(accountTypes: List<Int>)
+
+    @Query("""
+UPDATE caldav_lists SET cdl_ctag = :ctag
+WHERE cdl_ctag IS NOT NULL AND cdl_ctag != ''
+AND cdl_account IN (SELECT cda_uuid FROM caldav_accounts WHERE cda_account_type IN (:accountTypes))
+""")
+    abstract suspend fun replaceCTags(accountTypes: List<Int>, ctag: String)
+
+    @Query("""
+UPDATE caldav_lists SET cdl_ctag = NULL
+WHERE cdl_ctag IS NOT NULL
+AND cdl_account IN (SELECT cda_uuid FROM caldav_accounts WHERE cda_account_type IN (:accountTypes))
+""")
+    abstract suspend fun clearCTags(accountTypes: List<Int>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertOrReplace(googleTaskList: CaldavCalendar): Long
@@ -532,3 +583,9 @@ ORDER BY primary_sort
         fun Long.toAppleEpoch(): Long = (this - APPLE_EPOCH) / 1000
     }
 }
+
+suspend fun CaldavDao.tasksAccount(): CaldavAccount? =
+    getAccounts().firstOrNull { it.isTasksOrg }
+
+suspend fun CaldavDao.tasksOrgAccount(): CaldavAccount? =
+    getAccounts(listOf(CaldavAccount.TYPE_TASKS)).firstOrNull()

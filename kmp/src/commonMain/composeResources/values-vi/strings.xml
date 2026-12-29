@@ -27,6 +27,7 @@
     <string name="show_unstarted">Hiện mục chưa bắt đầu</string>
     <string name="show_completed">Hiện mục đã hoàn thành</string>
     <string name="search_no_results">Không có kết quả</string>
+    <string name="action_create_new_task">Tạo công việc mới</string>
     <string name="add_task">Thêm nhiệm vụ</string>
     <string name="new_task">Công việc mới</string>
     <string name="save">Lưu</string>
@@ -128,9 +129,6 @@
     <string name="discard_changes">Bỏ các thay đổi?</string>
     <string name="discard">Bỏ</string>
     <string name="delete">Xoá</string>
-    <plurals name="list_count">
-        <item quantity="other">%1$d danh sách</item>
-    </plurals>
     <string name="caldav_server_other">Khác</string>
     <string name="caldav_server_type">Loại máy chủ</string>
     <string name="caldav_server_unknown">Không xác định</string>
@@ -142,7 +140,6 @@
     <string name="url_invalid_scheme">Phải bắt đầu bằng http(s)://</string>
     <string name="url_required">Yêu cầu URL</string>
     <string name="username_required">Yêu cầu tên người dùng</string>
-    <string name="etesync_account_description">Yêu cầu một tài khoản trên EteSync.com hoặc một máy chủ mà bạn vận hành</string>
     <string name="show_advanced_settings">Hiện cài đặt nâng cao</string>
     <string name="app_settings">Cài đặt ứng dụng</string>
     <string name="whats_new">Có gì mới</string>
@@ -152,7 +149,6 @@
     <string name="issue_tracker">Trình theo dõi vấn đề</string>
     <string name="contact_developer">Liên hệ với nhà phát triển</string>
     <string name="follow_reddit">Tham gia r/tasks</string>
-    <string name="follow_twitter">Theo dõi @tasks_org</string>
     <string name="source_code">Mã nguồn</string>
     <string name="third_party_licenses">Giấy phép bên thứ ba</string>
     <string name="privacy_policy">Chính sách riêng tư</string>
@@ -413,4 +409,11 @@
     <string name="mcp_tools_group_reminders">Lời nhắc</string>
     <string name="mcp_copy">Sao chép</string>
     <string name="new_filter">Tạo bộ lọc mới</string>
+    <string name="upgrade_blurb_1">Xin chào! Tên tôi là Alex. Tôi là nhà phát triển độc lập đứng sau Tasks.org</string>
+    <string name="upgrade_blurb_2">Tôi đã dành hàng nghìn tiếng cho việc hoàn thiện Tasks.org, và tôi xuất bản tất cả mã nguồn trên mạng miễn phí. Để hỗ trợ công sức của tôi, một số tính năng yêu cầu đăng ký</string>
+    <string name="dialog_pane_title">Hộp thoại</string>
+    <string name="above_average">Trên trung bình</string>
+    <string name="expand_subtasks">Mở rộng các công việc con</string>
+    <string name="collapse_subtasks">Thu gọn các công việc con</string>
+    <string name="lists">Danh sách</string>
 </resources>

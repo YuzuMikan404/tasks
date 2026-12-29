@@ -22,7 +22,6 @@
     <string name="SSD_sort_due">Etter tidsfristsdato</string>
     <string name="SSD_sort_importance">Etter prioritet</string>
     <string name="SSD_sort_modified">Etter endringstidspunkt</string>
-    <string name="FLA_search_filter">Jamfører med \'%s\'</string>
     <string name="TEA_title_hint">Gjøremålsnavn</string>
     <string name="TEA_importance_label">Prioritet</string>
     <string name="TEA_note_label">Beskrivelse</string>
@@ -124,10 +123,6 @@
     <string name="ring_nonstop">Ring konstant</string>
     <string name="snooze_all">Slumre alle</string>
     <string name="repeat_option_custom">Egendefinert…</string>
-    <plurals name="task_count">
-        <item quantity="one">%d gjøremål</item>
-        <item quantity="other">%d gjøremål</item>
-    </plurals>
     <plurals name="repeat_times">
         <item quantity="one">gang</item>
         <item quantity="other">ganger</item>
@@ -208,7 +203,6 @@
     <string name="tasker_create_task">Opprett gjøremål</string>
     <string name="tasker_list_notification">Listemerknad</string>
     <string name="help">Hjelp</string>
-    <string name="refresh_purchases">Gjenoppfrisk kjøp</string>
     <string name="pro_dashclock_extension">Dashclock-utvidelse</string>
     <string name="logout">Logg ut</string>
     <string name="reinitialize_account">Last inn på ny</string>
@@ -233,11 +227,8 @@
     <string name="invalid_backup_file">Ugyldig sikkerhetskopifil</string>
     <string name="icon">Ikon</string>
     <string name="SSD_sort_my_order">Min bestilling</string>
-    <string name="expand_subtasks">Fold ut gjøremålssteg</string>
-    <string name="collapse_subtasks">Fold sammen gjøremålssteg</string>
     <string name="subtasks">Gjøremålssteg</string>
     <string name="display_name">Visningsnavn</string>
-    <string name="choose_synchronization_service">Velg en plattform</string>
     <string name="show_advanced_settings">Vis avanserte innstillinger</string>
     <string name="help_and_feedback">Hjelp og tilbakemelding</string>
     <string name="documentation">Dokumentasjon</string>
@@ -278,8 +269,6 @@
     <string name="auto_dismiss_datetime">Lukk datovelger automatisk</string>
     <string name="chip_appearance">Flisutseende</string>
     <string name="chips">Flis</string>
-    <string name="upgrade_blurb_2">Jeg har brukt tusenvis av timer på å jobbe med Tasks, og jeg offentliggjør all kildekoden på nettet gratis. For å støtte mitt arbeid krever noen funksjoner et abonnement</string>
-    <string name="upgrade_blurb_1">Hei, jeg heter Alex. Jeg er den uavhengige utvikleren bak Tasks</string>
     <string name="filter_eisenhower_box_4">Ikke viktig og haster ikke</string>
     <string name="filter_eisenhower_box_3">Ikke viktig og haster</string>
     <string name="filter_eisenhower_box_2">Viktig og haster ikke</string>
@@ -301,7 +290,6 @@
     <string name="sort_modified_group">Endret %s</string>
     <string name="sort_created_group">Opprettet %s</string>
     <string name="reset_sort_order">Tilbakestill sorteringsrekkefølge</string>
-    <string name="lists">Lister</string>
     <string name="enjoying_tasks">Liker du Tasks\?</string>
     <string name="whats_new">Hva er nytt</string>
     <string name="CFC_list_name">På listen…</string>
@@ -331,25 +319,17 @@
     <string name="always_display_full_date">Vis full dato</string>
     <string name="cancel">Avbryt</string>
     <string name="ok">OK</string>
-    <string name="current_subscription">Nåværende abonnement: %s</string>
     <string name="your_subscription_expired">Ditt abonnement har utløpt. Abonner nå for å fortsette tjenesten.</string>
     <string name="background_location_permission_required">Tasks samler posisjonsdata for å kunne utløse posisjonsbaserte påminnelser, selv når programmet er lukket eller ikke i bruk.</string>
     <string name="sign_in_with_google">Logg inn med Google</string>
     <string name="authorization_cancelled">Identietsbekreftelse avbrutt</string>
-    <string name="github_sponsor">Kronerulling</string>
     <string name="authentication_required">Identitetsbekreftelse kreves</string>
     <string name="migrating_tasks">Flytting av gjøremål</string>
-    <string name="github_sponsors">GitHub-sponsorer</string>
-    <string name="no_google_play_subscription">Fant ikke noe Google Play-abonnement</string>
     <string name="migrate_count">Flytt %s til Tasks.org</string>
-    <string name="save_percent">Lagre %d%%</string>
-    <string name="above_average">Over gjennomsnittet</string>
     <string name="decsync_selection_description">Filbasert synkronisering</string>
-    <string name="app_passwords_more_info">Synkroniser dine gjøremål og kalendre med tredjepartsprogrammer for skrivebord og mobil. Trykk her for mer info</string>
     <string name="app_password">Programpassord</string>
     <string name="local_lists">Lokale lister</string>
     <string name="copied_to_clipboard">%s kopiert til utklippstavlen</string>
-    <string name="subscription">Abonnement</string>
     <string name="filter_criteria_unstarted">Ikke startet</string>
     <string name="filter_any_start_date">Vilkårlig startdato</string>
     <string name="no_start_date">Ingen startdato</string>
@@ -362,11 +342,6 @@
     <string name="privacy">Personvern</string>
     <string name="open_source">Åpen kilde</string>
     <string name="support">Støtte</string>
-    <string name="upgrade_open_source_description">Abonnementet støtter fortsatt utvikling</string>
-    <string name="upgrade_tasks_org_account_description">Synkronisere med Tasks.org og samarbeide med andre brukere</string>
-    <string name="upgrade_more_customization_description">Lås opp alle temaer, farger og ikoner</string>
-    <string name="upgrade_more_customization">Mer tilpasning</string>
-    <string name="pro_free_trial">Nye abonnenter får en 7-dagers gratis prøveperiode. Avbryt når som helst</string>
     <string name="now">Nå</string>
     <string name="snackbar_task_completed">Gjøremål fullført</string>
     <string name="customize_edit_screen_summary">Endre rekkefølgen på eller fjern felter</string>

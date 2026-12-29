@@ -89,6 +89,8 @@ data class Task @OptIn(ExperimentalSerializationApi::class) constructor(
     var order: Long? = null,
     @ColumnInfo(name = "read_only", defaultValue = "0")
     var readOnly: Boolean = false,
+    @ColumnInfo(name = "status", defaultValue = "0")
+    var status: Int = Status.NEEDS_ACTION,
     @Ignore
     @Transient
     private var transitoryData: @CommonRawValue HashMap<String, Any>? = null,
@@ -116,15 +118,6 @@ data class Task @OptIn(ExperimentalSerializationApi::class) constructor(
 
     /** Checks whether this due date has a due time or only a date  */
     fun hasDueTime(): Boolean = hasDueTime(dueDate)
-
-    fun setDueDateAdjustingHideUntil(newDueDate: Long) {
-        if (dueDate > 0) {
-            if (hideUntil > 0) {
-                hideUntil = if (newDueDate > 0) hideUntil + newDueDate - dueDate else 0
-            }
-        }
-        dueDate = newDueDate
-    }
 
     val isRecurring: Boolean
         get() = recurrence?.isNotBlank() == true
@@ -162,6 +155,7 @@ data class Task @OptIn(ExperimentalSerializationApi::class) constructor(
                 && parent == task.parent
                 && remoteId == task.remoteId
                 && order == task.order
+                && status == task.status
     }
 
     fun googleTaskUpToDate(original: Task?): Boolean {
@@ -195,6 +189,7 @@ data class Task @OptIn(ExperimentalSerializationApi::class) constructor(
                 && parent == original.parent
                 && isCollapsed == original.isCollapsed
                 && order == original.order
+                && status == original.status
     }
 
     fun microsoftUpToDate(original: Task?): Boolean {
@@ -267,6 +262,15 @@ data class Task @OptIn(ExperimentalSerializationApi::class) constructor(
             const val MEDIUM = 1
             const val LOW = 2
             const val NONE = 3
+        }
+    }
+
+    @Retention(AnnotationRetention.SOURCE)
+    annotation class Status {
+        companion object {
+            const val NEEDS_ACTION = 0
+            const val IN_PROCESS = 1
+            const val CANCELLED = 2
         }
     }
 

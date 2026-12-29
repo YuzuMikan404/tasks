@@ -4,14 +4,15 @@ import at.bitfire.ical4android.BatchOperation
 import co.touchlab.kermit.Logger
 import org.dmfs.tasks.contract.TaskContract
 import org.dmfs.tasks.contract.TaskContract.Tasks
+import org.tasks.analytics.AnalyticsEvents.PARAM_SERVER_TYPE
 import org.tasks.analytics.Reporting
+import org.tasks.analytics.serverTypeName
 import org.tasks.broadcast.RefreshBroadcaster
 import org.tasks.caldav.iCalendar
 import org.tasks.caldav.toIcal4android
 import org.tasks.caldav.toVTodo
 import org.tasks.data.MyAndroidTask
 import org.tasks.data.OpenTaskDao
-import org.tasks.data.OpenTaskDao.Companion.filterActive
 import org.tasks.data.OpenTaskDao.Companion.toLocalCalendar
 import org.tasks.data.dao.CaldavDao
 import org.tasks.data.dao.DirtyDao
@@ -41,7 +42,7 @@ class OpenTasksSynchronizer(
 
     override suspend fun sync(hasPro: Boolean) {
         Logger.d("OpenTasksSynchronizer") { "Starting OpenTasks sync..." }
-        val lists = openTaskDao.getListsByAccount().filterActive(caldavDao)
+        val lists = openTaskDao.getActiveListsByAccount()
         lists.keys
             .filter { caldavDao.getAccountByUuid(it) == null }
             .map {
@@ -76,6 +77,7 @@ class OpenTasksSynchronizer(
                         reporting.logEvent(
                             "sync_initial_sync_complete",
                             "type" to syncType,
+                            PARAM_SERVER_TYPE to account.serverTypeName,
                             "task_count" to taskCount
                         )
                     }
@@ -267,7 +269,9 @@ class OpenTasksSynchronizer(
 
     companion object {
         private val CaldavAccount.isEteSync: Boolean
-            get() = uuid.openTaskProvider() == OpenTaskProvider.ETESYNC
+            get() = uuid.openTaskProvider().let {
+                it == OpenTaskProvider.ETESYNC || it == OpenTaskProvider.SILENTSUITE
+            }
 
         private val CaldavAccount.isDecSync: Boolean
             get() = uuid.openTaskProvider() == OpenTaskProvider.DECSYNC

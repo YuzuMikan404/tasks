@@ -1,10 +1,15 @@
 package org.tasks.auth
 
+import jakarta.inject.Inject
+import jakarta.inject.Singleton
 import org.tasks.kmp.DEV_URL
 import org.tasks.preferences.TasksPreferences
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
-class TasksServerEnvironment(
+@Singleton
+class TasksServerEnvironment @Inject constructor(
     private val tasksPreferences: TasksPreferences,
 ) {
     private val devUrl = DEV_URL
@@ -52,7 +57,7 @@ class TasksServerEnvironment(
         return currentEnvironment
     }
 
-    suspend fun setEnvironment(env: String) {
+    suspend fun setEnvironment(env: String): Unit = withContext(NonCancellable) {
         currentEnvironment = env
         tasksPreferences.set(TasksPreferences.serverEnvironment, env)
     }

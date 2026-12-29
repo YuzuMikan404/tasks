@@ -7,10 +7,13 @@ import io.ktor.client.plugins.HttpClientPlugin
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.serialization.JsonConvertException
 import io.ktor.http.isSuccess
 import io.ktor.util.AttributeKey
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class GraphErrorResponse(
@@ -20,9 +23,17 @@ data class GraphErrorResponse(
 @Serializable
 data class GraphError(
     val code: String,
-    val message: String,
+    val message: String? = null,
     val innerError: GraphInnerError? = null
 ) {
+    fun describe() = buildString {
+        append(code)
+        if (!message.isNullOrBlank()) {
+            append(": $message")
+        }
+        innerError?.requestId?.let { append(" (Request ID: $it)") }
+    }
+
     fun isTokenError() = code in listOf(
         "InvalidAuthenticationToken",
         "AuthenticationError",
@@ -32,16 +43,17 @@ data class GraphError(
 
 @Serializable
 data class GraphInnerError(
-    val date: String,
-    @SerialName("request-id") val requestId: String,
-    @SerialName("client-request-id")val clientRequestId: String
+    val date: String? = null,
+    @SerialName("request-id") val requestId: String? = null,
+    @SerialName("client-request-id") val clientRequestId: String? = null,
 )
 
 open class NetworkException(message: String? = null, cause: Throwable? = null, val graphCode: String? = null) : Exception(message, cause)
-class UnauthorizedException(message: String? = null, cause: Throwable? = null, graphCode: String? = null) : NetworkException(message, cause, graphCode)
+class UnauthorizedException(message: String? = null, cause: Throwable? = null, graphCode: String? = null, val status: Int? = null) : NetworkException(message, cause, graphCode)
 class NotFoundException(message: String? = null, cause: Throwable? = null, graphCode: String? = null) : NetworkException(message, cause, graphCode)
 class ServiceUnavailableException(message: String? = null, cause: Throwable? = null, graphCode: String? = null) : NetworkException(message, cause, graphCode)
 class HttpException(val code: Int, override val message: String? = null, graphCode: String? = null, cause: Throwable? = null) : NetworkException(message, cause, graphCode)
+class GraphStreamException(message: String, cause: Throwable) : Exception(message, cause)
 class ConnectionException(message: String? = null, cause: Throwable? = null) : NetworkException(message, cause)
 
 class HttpErrorHandler {
@@ -71,25 +83,18 @@ class HttpErrorHandler {
 
                     val errorMessage = buildString {
                         append("HTTP ${originalCall.response.status.value}")
-                        errorResponse?.error?.let { error ->
-                            append(" - ${error.code}")
-                            if (error.message.isNotBlank()) {
-                                append(": ${error.message}")
-                            }
-                            error.innerError?.let { inner ->
-                                append(" (Request ID: ${inner.requestId})")
-                            }
-                        }
+                        errorResponse?.error?.let { append(" - ${it.describe()}") }
                     }
 
                     Logger.e { errorMessage }
 
                     val graphCode = errorResponse?.error?.code
+                    val status = originalCall.response.status.value
                     when {
-                        errorResponse?.error?.isTokenError() == true -> throw UnauthorizedException(errorMessage, graphCode = graphCode)
-                        originalCall.response.status.value == 404 -> throw NotFoundException(errorMessage, graphCode = graphCode)
-                        originalCall.response.status.value in 500..599 -> throw ServiceUnavailableException(errorMessage, graphCode = graphCode)
-                        else -> throw HttpException(originalCall.response.status.value, errorMessage, graphCode = graphCode)
+                        status == 404 -> throw NotFoundException(errorMessage, graphCode = graphCode)
+                        status in 500..599 -> throw ServiceUnavailableException(errorMessage, graphCode = graphCode)
+                        errorResponse?.error?.isTokenError() == true -> throw UnauthorizedException(errorMessage, graphCode = graphCode, status = status)
+                        else -> throw HttpException(status, errorMessage, graphCode = graphCode)
                     }
                 }
 
@@ -98,3 +103,22 @@ class HttpErrorHandler {
         }
     }
 }
+
+suspend inline fun <reified T> HttpResponse.graphBody(): T =
+    try {
+        body()
+    } catch (e: JsonConvertException) {
+        throw inStreamError(e)
+    }
+
+suspend fun HttpResponse.inStreamError(cause: JsonConvertException): Exception {
+    val text = bodyAsText()
+    val error = text.lastIndexOf("{\"error\":")
+        .takeIf { it >= 0 }
+        ?.let { runCatching { inStreamJson.decodeFromString<GraphErrorResponse>(text.substring(it)) }.getOrNull() }
+        ?.error
+        ?: return cause
+    return GraphStreamException(error.describe(), cause)
+}
+
+private val inStreamJson = Json { ignoreUnknownKeys = true }

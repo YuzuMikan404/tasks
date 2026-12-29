@@ -28,7 +28,6 @@
     <string name="SSD_sort_due">Epemugaren arabera</string>
     <string name="SSD_sort_importance">Lehentasunaren arabera</string>
     <string name="SSD_sort_modified">Azken edizioaren arabera</string>
-    <string name="FLA_search_filter">\'%s\' bilaketarekin bat datozenak</string>
     <string name="FLA_new_filter">Sortu iragazki berria</string>
     <string name="TEA_title_hint">Zereginaren izena</string>
     <string name="TEA_importance_label">Lehentasuna</string>
@@ -97,10 +96,6 @@
     <string name="ring_nonstop">Doinua etengabe</string>
     <string name="snooze_all">Atzeratu denak</string>
     <string name="repeat_option_custom">Pertsonalizatua…</string>
-    <plurals name="task_count">
-        <item quantity="one">Zeregin %d</item>
-        <item quantity="other">%d zeregin</item>
-    </plurals>
     <plurals name="repeat_times">
         <item quantity="one">aldiz</item>
         <item quantity="other">aldiz</item>
@@ -208,7 +203,6 @@
     <string name="tasker_create_task">Sortu zeregina</string>
     <string name="tasker_list_notification">Zerrenda-jakinarazpena</string>
     <string name="help">Laguntza</string>
-    <string name="refresh_purchases">Freskatu erosketak</string>
     <string name="pro_dashclock_extension">Dashclock luzapena</string>
     <string name="logout">Amaitu saioa</string>
     <string name="reinitialize_account">Berrhasi</string>
@@ -233,11 +227,8 @@
     <string name="invalid_backup_file">Baliogabeko babes-kopia fitxategia</string>
     <string name="icon">Ikonoa</string>
     <string name="SSD_sort_my_order">Nire eskaria</string>
-    <string name="expand_subtasks">Hedatu azpi-zereginak</string>
-    <string name="collapse_subtasks">Tolestu azpi-zereginak</string>
     <string name="subtasks">Azpi-zereginak</string>
     <string name="display_name">Erakutsi izena</string>
-    <string name="choose_synchronization_service">Hautatu plataforma</string>
     <string name="caldav_selection_description">Internet estandar irekietan oinarritutako sinkronizazioa</string>
     <string name="etesync_selection_description">Muturretik-muturrera zifratutako sinkronizazioa</string>
     <string name="show_advanced_settings">Erakutsi ezarpen aurreratuak</string>
@@ -246,8 +237,6 @@
     <string name="preferences_advanced">Aurreratua</string>
     <string name="theme_system_default">Sisteman lehenetsia</string>
     <string name="color_wheel">Kolore-gurpila</string>
-    <string name="upgrade_blurb_1">Kaixo! Nire izana Alex da. Ni naiz Tasks aplikazioaren garatzaile independentea</string>
-    <string name="upgrade_blurb_2">Milaka ordu eman ditut Tasks aplikazioan lanean, eta kode guztia argitaratzen dut doan. Nire lana babesteko ezaugarri batzuk harpidetza eskatzen dute</string>
     <string name="back">Atzera</string>
     <string name="chips">Txipak</string>
     <string name="chip_appearance">Txip itxura</string>
@@ -304,7 +293,6 @@
     <string name="action_new_task">Zeregin berria</string>
     <string name="sort_modified_group">Aldaketa %s</string>
     <string name="sort_created_group">Sorrera %s</string>
-    <string name="lists">Zerrendak</string>
     <string name="astrid_sort_order">Eskuzko Astrid ordenatzea</string>
     <string name="astrid_sort_order_summary">Gaitu Astrid-eko eskuzko ordenatze modua \'Nire zereginak\', \'Gaur\', eta etiketentzako. Ordenatze modu honek \'Nire ordena\'-rekin ordezkatuko da etorkizuneko bertsio batean</string>
     <string name="reset_sort_order">Berrezarri ordenatze irizpidea</string>
@@ -312,7 +300,6 @@
     <string name="permission_read_tasks">Tasks datu-basera sarbide osoa</string>
     <string name="sign_in_with_google">Hasi saioa Google-n</string>
     <string name="authorization_cancelled">Autorizazioa ezeztatuta</string>
-    <string name="current_subscription">Uneko harpidetza: %s</string>
     <string name="your_subscription_expired">Zure harpidetza agortu da. Harpidetu orain zerbitzua berrekiteko.</string>
     <string name="custom_filter_is_subtask">Azpizeregina da</string>
     <string name="custom_filter_has_subtask">Azpizereginak dauzka</string>
@@ -336,20 +323,13 @@
     <string name="always_display_full_date">Erakutsi data osoa</string>
     <string name="start_date">Hasiera data</string>
     <string name="SSD_sort_start">Hasiera dataren arabera</string>
-    <string name="github_sponsor">Babeslea</string>
-    <string name="github_sponsors">GitHub babesleak</string>
     <string name="copied_to_clipboard">%s arbelera kopiatuta</string>
-    <string name="app_passwords_more_info">Sinkronizatu zure zeregin eta egutegiak hirugarrengoen mahaigaineko zein mugikorrerako aplikazioekin. Sakatu hemen gehiago jakiteko</string>
     <string name="app_password">Aplikazioaren pasahitza</string>
-    <string name="save_percent">Aurreztu %% %d</string>
-    <string name="above_average">Batezbestekotik gora</string>
     <string name="migrate_count">Eraman %s Tasks.org gunera</string>
     <string name="migrating_tasks">Zereginak migratzen</string>
     <string name="authentication_required">Autentifikazioa derrigorrezkoa</string>
-    <string name="no_google_play_subscription">Ez da Google Play harpidetza egokirik aurkitu</string>
     <string name="local_lists">Zerrenda lokalak</string>
     <string name="decsync_selection_description">Fitxategietan oinarritutako sinkronizazioa</string>
-    <string name="subscription">Harpidetza</string>
     <string name="filter_criteria_unstarted">Hasi gabea</string>
     <string name="widget_show_title">Erakutsi izenburua</string>
     <string name="filter_any_start_date">Edozein hasiera data</string>
@@ -360,11 +340,6 @@
     <string name="privacy">Pribatutasuna</string>
     <string name="open_source">Kode irekia</string>
     <string name="support">Euskarria</string>
-    <string name="upgrade_open_source_description">Harpidetzak etengabeko garapenaren alde egiten du</string>
-    <string name="upgrade_tasks_org_account_description">Sinkronizatu Tasks.org-ekin eta lankidetu beste erabiltzaile batzuekin</string>
-    <string name="upgrade_more_customization_description">Desblokeatu gai, kolore eta ikono guztiak</string>
-    <string name="upgrade_more_customization">Pertsonalizazio gehiago</string>
-    <string name="pro_free_trial">Harpidedun berriek 7 eguneko doako proba jasotzen dute. Ezeztatu edozein unetan</string>
     <string name="now">Orain</string>
     <string name="completed">Amaituta</string>
     <string name="snackbar_task_completed">Amaitutako zereginak</string>

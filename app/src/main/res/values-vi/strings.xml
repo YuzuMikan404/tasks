@@ -20,7 +20,6 @@
     <string name="TEA_importance_label">Sự ưu tiên</string>
     <string name="TEA_title_hint">Tên công việc</string>
     <string name="FLA_new_filter">Tạo bộ lọc mới</string>
-    <string name="FLA_search_filter">Khớp với \'%s\'</string>
     <string name="sort_created">Theo thời gian tạo</string>
     <string name="SSD_sort_modified">Theo lần sửa đổi cuối</string>
     <string name="SSD_sort_importance">Theo sự ưu tiên</string>
@@ -51,29 +50,17 @@
     <string name="backup_BAc_export">Sao lưu ngay</string>
     <string name="TVA_add_comment">Thêm bình luận…</string>
     <string name="actfm_picture_clear">Xoá ảnh</string>
-    <string name="upgrade_open_source_description">Việc đăng ký của bạn hỗ trợ cho sự phát triển được tiếp tục</string>
-    <string name="upgrade_tasks_org_account_description">Đồng bộ bằng Tasks.org và hợp tác với những người dùng khác</string>
-    <string name="upgrade_more_customization_description">Mở khoá tất cả chủ đề, màu sắc, và biểu tượng</string>
-    <string name="upgrade_more_customization">Nhiều tuỳ biến hơn</string>
-    <string name="pro_free_trial">Những người đăng ký mới sẽ nhận khoảng thời gian dùng thử 7 ngày miễn phí. Huỷ vào bất kỳ lúc nào</string>
     <string name="tasks_org_account_required">Yêu cầu tài khoản Tasks.org</string>
     <string name="copied_to_clipboard">Đã sao chép %s vào bộ nhớ tạm</string>
-    <string name="app_passwords_more_info">Đồng bộ hoá các công việc và lịch của bạn bằng các ứng dụng máy tính và di động của bên thứ ba. Nhấn vào đây để xem thêm thông tin</string>
     <string name="app_password">Mật khẩu ứng dụng</string>
-    <string name="save_percent">Lưu %d%%</string>
-    <string name="above_average">Trên trung bình</string>
     <string name="migrate_count">Di chuyển %s đến Tasks.org</string>
     <string name="migrating_tasks">Đang di cư các công việc</string>
-    <string name="github_sponsor">Tài trợ</string>
     <string name="authentication_required">Yêu cầu xác thực</string>
     <string name="sign_in_with_google">Đăng nhập bằng Google</string>
-    <string name="github_sponsors">Nhà tài trợ trên GitHub</string>
     <string name="authorization_cancelled">Đã huỷ xác thực</string>
     <string name="privacy">Riêng tư</string>
     <string name="open_source">Mã nguồn mở</string>
     <string name="support">Hỗ trợ</string>
-    <string name="current_subscription">Đăng ký hiện tại: %s</string>
-    <string name="no_google_play_subscription">Không tìm thấy gói đăng ký Google Play đủ điều kiện</string>
     <string name="your_subscription_expired">Đăng ký của bạn đã hết hạn. Đăng ký ngay để tiếp tục dịch vụ.</string>
     <string name="custom_filter_is_subtask">Là công việc con</string>
     <string name="custom_filter_has_subtask">Có công việc con</string>
@@ -92,7 +79,6 @@
     <string name="automatic_backups">Sao lưu tự động</string>
     <string name="permission_read_tasks">Truy cập đầy đủ vào cơ sở dữ liệu của Tasks</string>
     <string name="reset_sort_order">Đặt lại thứ tự sắp xếp</string>
-    <string name="lists">Danh sách</string>
     <string name="local_lists">Danh sách cục bộ</string>
     <string name="sort_modified_group">Đã sửa đổi %s</string>
     <string name="sort_created_group">Đã tạo %s</string>
@@ -141,8 +127,6 @@
     <string name="chip_appearance">Ngoại hình nhãn</string>
     <string name="chips">Nhãn</string>
     <string name="back">Quay lại</string>
-    <string name="upgrade_blurb_2">Tôi đã dành hàng nghìn tiếng cho việc hoàn thiện Tasks, và tôi xuất bản tất cả mã nguồn trên mạng miễn phí. Để hỗ trợ công sức của tôi, một số tính năng yêu cầu đăng ký</string>
-    <string name="upgrade_blurb_1">Xin chào! Tên tôi là Alex. Tôi là nhà phát triển độc lập đứng sau Tasks</string>
     <string name="color_wheel">Bảng màu</string>
     <string name="documentation">Tài liệu</string>
     <string name="show_advanced_settings">Hiện cài đặt nâng cao</string>
@@ -150,9 +134,6 @@
     <string name="decsync_selection_description">Đồng bộ hoá dựa trên từng tệp</string>
     <string name="etesync_selection_description">Đồng bộ hoá được mã hoá đầu cuối</string>
     <string name="caldav_selection_description">Đồng bộ hoá dựa trên các tiêu chuẩn internet mở</string>
-    <string name="choose_synchronization_service">Chọn nền tảng</string>
-    <string name="collapse_subtasks">Thu gọn các công việc con</string>
-    <string name="expand_subtasks">Mở rộng các công việc con</string>
     <string name="invalid_backup_file">Tệp sao lưu không hợp lệ</string>
     <string name="whats_new">Có gì mới</string>
     <string name="choose_new_location">Chọn vị trí mới</string>
@@ -178,8 +159,6 @@
     <string name="reinitialize_account">Khởi tạo lại</string>
     <string name="logout">Đăng xuất</string>
     <string name="pro_dashclock_extension">Phần mở rộng Dashclock</string>
-    <string name="refresh_purchases">Làm mới các giao dịch</string>
-    <string name="subscription">Đăng ký</string>
     <string name="help_and_feedback">Trợ giúp &amp; phản hồi</string>
     <string name="help">Trợ giúp</string>
     <string name="tasker_list_notification">Thông báo danh sách</string>
@@ -296,9 +275,6 @@
     </plurals>
     <plurals name="repeat_times">
         <item quantity="other">lần</item>
-    </plurals>
-    <plurals name="task_count">
-        <item quantity="other">%d công việc</item>
     </plurals>
     <string name="repeat_option_custom">Tuỳ chỉnh…</string>
     <string name="snooze_all">Báo lại tất cả</string>

@@ -1,34 +1,31 @@
 package org.tasks.billing
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
+import org.tasks.PlatformConfiguration
 import org.tasks.analytics.Firebase
-import org.tasks.analytics.logCloudOnboarding
-import org.tasks.auth.SignInActivity
-import org.tasks.compose.PurchaseScreen
-import org.tasks.data.dao.CaldavDao
-import org.tasks.preferences.TasksPreferences
 import org.tasks.themes.TasksSettingsTheme
 import org.tasks.themes.Theme
+import org.tasks.preferences.TasksPreferences
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class PurchaseActivity : AppCompatActivity() {
     @Inject lateinit var theme: Theme
     @Inject lateinit var inventory: Inventory
-    @Inject lateinit var caldavDao: CaldavDao
-    @Inject lateinit var tasksPreferences: TasksPreferences
     @Inject lateinit var firebase: Firebase
+    @Inject lateinit var configuration: PlatformConfiguration
+    @Inject lateinit var stripePurchases: StripePurchases
+    @Inject lateinit var subscriptionProvider: SubscriptionProvider
+    @Inject lateinit var completion: PaywallCompletion
+    @Inject lateinit var tasksPreferences: TasksPreferences
+    @JvmField @Inject var storeBillingProvider: StoreBillingProvider? = null
+    @JvmField @Inject var gitHubSponsorClient: GitHubSponsorClient? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,37 +41,38 @@ class PurchaseActivity : AppCompatActivity() {
             },
         )
 
+        val nameYourPrice =
+            intent?.getBooleanExtra(EXTRA_NAME_YOUR_PRICE, true) != false
+        val source = intent?.getStringExtra(EXTRA_SOURCE).orEmpty()
         setContent {
             TasksSettingsTheme(
                 theme = theme.themeBase.index,
                 primary = theme.themeColor.primaryColor,
             ) {
-                val signInLauncher = rememberLauncherForActivityResult(
-                    ActivityResultContracts.StartActivityForResult()
-                ) { result ->
-                    if (result.resultCode == RESULT_OK) {
-                        setResult(RESULT_OK)
-                        finish()
-                    }
-                }
-                PurchaseScreen(
+                Paywall(
+                    nameYourPrice = nameYourPrice,
+                    source = source,
+                    configuration = configuration,
+                    inventory = inventory,
+                    subscriptionProvider = subscriptionProvider,
+                    stripePurchases = stripePurchases,
+                    storeBillingProvider = storeBillingProvider,
+                    gitHubSponsorClient = gitHubSponsorClient,
+                    firebase = firebase,
+                    completion = completion,
+                    tasksPreferences = tasksPreferences,
                     onBack = { finish() },
                     onPurchased = {
-                        lifecycleScope.launch {
-                            maybeTriggerCloudOnboarding(inventory.hasTasksSubscription, caldavDao, tasksPreferences, firebase::logCloudOnboarding)
-                            setResult(RESULT_OK)
-                            finish()
-                        }
+                        setResult(RESULT_OK)
+                        finish()
                     },
-                    onSignIn = {
-                        signInLauncher.launch(
-                            Intent(this@PurchaseActivity, SignInActivity::class.java)
-                        )
-                    },
-                    existingSubscriber = inventory.hasPro && !inventory.hasTasksSubscription,
-                    hasTasksAccount = inventory.hasTasksAccount,
                 )
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_NAME_YOUR_PRICE = "nameYourPrice"
+        const val EXTRA_SOURCE = "source"
     }
 }

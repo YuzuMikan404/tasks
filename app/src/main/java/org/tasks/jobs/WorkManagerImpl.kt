@@ -21,8 +21,6 @@ import androidx.work.WorkRequest
 import androidx.work.Worker
 import androidx.work.workDataOf
 import com.todoroo.andlib.utility.AndroidUtilities.atLeastS
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.tasks.BuildConfig
 import org.tasks.R
 import org.tasks.data.OpenTaskDao
@@ -91,30 +89,37 @@ class WorkManagerImpl(
         enqueue(workManager.beginUniqueWork(TAG_MIGRATE_LOCAL, APPEND_OR_REPLACE, builder.build()))
     }
 
-    override suspend fun startEnqueuedSync() {
-        if (getSyncJob().any { it.state == WorkInfo.State.ENQUEUED }) {
-            sync(SyncSource.APP_BACKGROUND)
-        }
-    }
-
     @SuppressLint("EnqueueWork")
     override suspend fun sync(source: SyncSource) {
-        val immediate = source.immediate
-        val builder = OneTimeWorkRequest.Builder(SyncWork::class.java)
-                .setInputData(SyncWork.EXTRA_SOURCE to source.name)
-        if (!openTaskDao.shouldSync()) {
-            builder.setConstraints(networkConstraints)
+        throttle.run {
+            val jobs = workManager.getWorkInfosForUniqueWork(TAG_SYNC).get()
+            val running = jobs.any { it.state == WorkInfo.State.RUNNING }
+            val queued = jobs.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+            if (running && source.showIndicator) {
+                tasksPreferences.upgradeOngoingSyncSource(source)
+            }
+            if (running && queued && source != SyncSource.USER_INITIATED) {
+                Timber.d("sync source=$source immediate=${source.immediate} showIndicator=${source.showIndicator} already queued, jobs=${jobs.map { it.state }}")
+                return@run
+            }
+            val immediate = source.immediate
+            val builder = OneTimeWorkRequest.Builder(SyncWork::class.java)
+                    .setInputData(SyncWork.EXTRA_SOURCE to source.name)
+            if (!openTaskDao.shouldSync()) {
+                builder.setConstraints(networkConstraints)
+            }
+            if (source.expedited) {
+                builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            } else if (!immediate) {
+                builder.setInitialDelay(SYNC_CHANGE_DEBOUNCE_SECONDS, TimeUnit.SECONDS)
+            }
+            Timber.d("sync source=$source immediate=$immediate expedited=${source.expedited} append=$running")
+            workManager
+                .beginUniqueWork(TAG_SYNC, if (running) APPEND_OR_REPLACE else REPLACE, builder.build())
+                .enqueue()
+                .result
+                .get()
         }
-        if (!immediate) {
-            builder.setInitialDelay(SYNC_CHANGE_DEBOUNCE_SECONDS, TimeUnit.SECONDS)
-        }
-        val append = getSyncJob().any { it.state == WorkInfo.State.RUNNING }
-        Timber.d("sync source=$source immediate=$immediate append=$append")
-        enqueue(workManager.beginUniqueWork(
-                TAG_SYNC,
-                if (append) APPEND_OR_REPLACE else REPLACE,
-                builder.build())
-        )
     }
 
     override fun updateBackgroundSync() {
@@ -171,7 +176,7 @@ class WorkManagerImpl(
             enqueueUnique(
                     TAG_BACKUP,
                     BackupWork::class.java,
-                    newDateTime(preferences.getLong(R.string.p_last_backup, 0L))
+                    newDateTime(preferences.getLong(R.string.p_last_backup, preferences.installDate))
                             .plusDays(1)
                             .millis
                             .coerceAtMost(midnight()))
@@ -255,7 +260,10 @@ class WorkManagerImpl(
         }
         val scheduledFor = if (delay > 0) time else currentTimeMillis()
         Timber.d("$key: expedited=$expedited ${printTimestamp(scheduledFor)} (${printDuration(delay)})")
-        enqueue(workManager.beginUniqueWork(key, REPLACE, builder.build()))
+        val continuation = workManager.beginUniqueWork(key, REPLACE, builder.build())
+        throttle.run(key) {
+            continuation.enqueue()
+        }
     }
 
     private fun enqueue(builder: WorkRequest.Builder<*, *>) {
@@ -277,10 +285,6 @@ class WorkManagerImpl(
             Intent(context, NotificationReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-
-    private suspend fun getSyncJob() = withContext(Dispatchers.IO) {
-        workManager.getWorkInfosForUniqueWork(TAG_SYNC).get()
-    }
 }
 
 private const val SYNC_CHANGE_DEBOUNCE_SECONDS = 30L
@@ -303,5 +307,4 @@ val networkConstraints: Constraints
 val blogFeedConstraints: Constraints
     get() = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.UNMETERED)
-        .setRequiresCharging(true)
         .build()

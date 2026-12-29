@@ -48,6 +48,7 @@ android {
     }
 
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     defaultConfig {
         testApplicationId = "org.tasks.test"
@@ -57,7 +58,6 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         testInstrumentationRunner = "org.tasks.TestRunner"
-        manifestPlaceholders["appAuthRedirectScheme"] = "org.tasks"
         resValue("string", "opentasks_authority", "$applicationId.opentasks")
     }
 
@@ -184,6 +184,7 @@ configurations.all {
 
 val genericImplementation by configurations
 val googleplayImplementation by configurations
+val testGoogleplayImplementation by configurations
 
 dependencies {
     implementation(projects.data)
@@ -191,6 +192,9 @@ dependencies {
     baselineProfile(projects.baselineprofile)
     implementation(libs.kermit)
     implementation(libs.androidx.navigation)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.documentfile)
+    implementation(libs.androidx.localbroadcastmanager)
     implementation(libs.androidx.adaptive.navigation.android)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.bitfire.ical4android) {
@@ -198,6 +202,7 @@ dependencies {
         exclude(group = "org.json", module = "json")
         exclude(group = "org.codehaus.groovy", module = "groovy")
         exclude(group = "org.codehaus.groovy", module = "groovy-dateutil")
+        exclude(group = "org.slf4j", module = "slf4j-jdk14")
     }
     implementation(libs.dmfs.opentasks.provider) {
         exclude("com.github.tasks.opentasks", "opentasks-contract")
@@ -207,6 +212,7 @@ dependencies {
     implementation(libs.dmfs.jems)
 
     implementation(libs.dagger.hilt)
+    implementation(libs.koin.android)
     ksp(libs.dagger.hilt.compiler)
     ksp(libs.androidx.hilt.compiler)
     ksp(libs.androidx.appfunctions.compiler)
@@ -239,7 +245,6 @@ dependencies {
     implementation(libs.kotlinx.immutable)
     implementation(libs.kotlinx.serialization)
     implementation(libs.okhttp)
-    implementation(libs.persistent.cookiejar)
     implementation(libs.material)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.adaptive)
@@ -259,9 +264,8 @@ dependencies {
     implementation(libs.google.api.drive)
     implementation(libs.google.oauth2)
     implementation(libs.androidx.work)
-    implementation(libs.etebase)
+    implementation(libs.etebase.android)
     implementation(libs.colorpicker)
-    implementation(libs.appauth)
     implementation(libs.osmdroid)
     implementation(libs.androidx.recyclerview)
 
@@ -278,7 +282,6 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.coil.gif)
 
-    implementation(libs.ktor)
     implementation(libs.ktor.client.logging)
     implementation(libs.ktor.content.negotiation)
     implementation(libs.ktor.serialization)
@@ -292,7 +295,7 @@ dependencies {
     googleplayImplementation(libs.firebase.messaging)
     googleplayImplementation(libs.play.services.location)
     googleplayImplementation(libs.play.services.maps)
-    googleplayImplementation(libs.play.billing.ktx)
+    googleplayImplementation(projects.googleplay)
     googleplayImplementation(libs.play.review)
     googleplayImplementation(libs.play.services.oss.licenses)
     googleplayImplementation(libs.horologist.datalayer.phone)
@@ -300,9 +303,6 @@ dependencies {
     googleplayImplementation(libs.horologist.datalayer.core)
     googleplayImplementation(libs.play.services.wearable)
     googleplayImplementation(libs.play.services.code.scanner)
-    googleplayImplementation(libs.microsoft.authentication) {
-        exclude("com.microsoft.device.display", "display-mask")
-    }
     googleplayImplementation(projects.wearDatalayer)
 
     androidTestImplementation(libs.dagger.hilt.testing)
@@ -316,6 +316,8 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
 
     testImplementation(libs.junit)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.kotlin.reflect)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.make.it.easy)
     testImplementation(libs.androidx.test.core)
@@ -323,4 +325,5 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.robolectric)
     testImplementation(libs.xpp3)
+    testGoogleplayImplementation(testFixtures(projects.googleplay))
 }

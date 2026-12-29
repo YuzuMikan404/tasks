@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -21,6 +22,8 @@ import org.mockito.kotlin.verify
 import org.tasks.DatabaseTest
 import org.tasks.InMemoryDataStore
 import org.tasks.analytics.Reporting
+import org.tasks.billing.PaymentRequiredClaim
+import org.tasks.billing.PaymentRequiredOutcome
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.CaldavAccount.Companion.SERVER_SABREDAV
 import org.tasks.data.entity.CaldavCalendar
@@ -60,6 +63,7 @@ class CalendarUrlSyncTest : DatabaseTest() {
         vtodoCache = mock(),
         accountDataRepository = mock(),
         tagMetadataSync = mock { onBlocking { isPrimary(any()) } doReturn false },
+        paymentRequiredClaim = PaymentRequiredClaim { PaymentRequiredOutcome.NotClaimed },
     )
     private lateinit var account: CaldavAccount
 
@@ -78,6 +82,9 @@ class CalendarUrlSyncTest : DatabaseTest() {
     fun tearDown() = server.shutdown()
 
     private fun enqueueCalendars(vararg hrefs: String) = server.enqueue(multiStatus(multistatus(*hrefs)))
+
+    private fun enqueueCalendars(vararg hrefs: String, componentSet: String?) =
+        server.enqueue(multiStatus(multistatus(*hrefs, componentSet = componentSet)))
 
     private suspend fun insertSyncedTask(calendar: CaldavCalendar): Long {
         val task = Task(title = "task")
@@ -270,6 +277,40 @@ class CalendarUrlSyncTest : DatabaseTest() {
     }
 
     @Test
+    fun `multiget sends task hrefs in the form the server reported them`() = runBlocking {
+        val canonicalUrl = "${account.url}$LIST/".canonicalUrl()
+        CaldavCalendar(
+            account = account.uuid,
+            uuid = "calendar",
+            url = canonicalUrl,
+            ctag = "stale",
+        ).also { caldavDao.insert(it) }
+        enqueueCalendars("$HOME_SET$LIST/")
+        server.enqueue(multiStatus(etags("a.ics")))
+        server.enqueue(multiStatus(calendarData("a.ics" to ONE_VTODO)))
+
+        synchronizer.sync(account, hasPro = true)
+
+        server.takeRequest()
+        val calendarQuery = server.takeRequest()
+        val multiget = server.takeRequest().body.readUtf8()
+        assertEquals("$HOME_SET$LIST/", calendarQuery.path)
+        assertTrue(multiget.contains("<href>$HOME_SET$LIST/a.ics</href>"))
+        assertFalse(caldavDao.getAccountByUuid(account.uuid!!)!!.hasError)
+        assertEquals(listOf("calendar"), caldavDao.getCalendarsByAccount(account.uuid!!).map { it.uuid })
+        assertEquals(canonicalUrl, caldavDao.getCalendarByUuid("calendar")!!.url)
+        verify(iCal, times(1)).fromVtodo(
+            any<CaldavAccount>(),
+            any<CaldavCalendar>(),
+            anyOrNull<CaldavTask>(),
+            any<VTodo>(),
+            anyOrNull<String>(),
+            eq("a.ics"),
+            eq("etag-a.ics"),
+        )
+    }
+
+    @Test
     fun `a task the server reports as gone in the multiget does not abort the rest of the calendar sync`() =
         runBlocking {
             CaldavCalendar(
@@ -333,6 +374,26 @@ class CalendarUrlSyncTest : DatabaseTest() {
             verify(reporting).reportException(any(), any())
             assertEquals(CTAG, caldavDao.getCalendarByUuid("calendar")!!.ctag)
         }
+
+    @Test
+    fun `list without a supported-calendar-component-set is not synced`() = runBlocking {
+        enqueueCalendars("$HOME_SET$LIST/", componentSet = null)
+
+        synchronizer.sync(account, hasPro = true)
+
+        assertFalse(caldavDao.getAccountByUuid(account.uuid!!)!!.hasError)
+        assertEquals(emptyList<String>(), caldavDao.getCalendarsByAccount(account.uuid!!).map { it.uuid })
+    }
+
+    @Test
+    fun `list that only supports events is not synced`() = runBlocking {
+        enqueueCalendars("$HOME_SET$LIST/", componentSet = VEVENT_COMPONENT_SET)
+
+        synchronizer.sync(account, hasPro = true)
+
+        assertFalse(caldavDao.getAccountByUuid(account.uuid!!)!!.hasError)
+        assertEquals(emptyList<String>(), caldavDao.getCalendarsByAccount(account.uuid!!).map { it.uuid })
+    }
 
     @Test
     fun `list the server reports as gone is deleted`() = runBlocking {
@@ -448,7 +509,7 @@ class CalendarUrlSyncTest : DatabaseTest() {
         private const val LIST = "1be1b8c8-9c2b-4b3f-9a9a-000000000000"
         private const val CTAG = "ctag-1"
 
-        private fun multistatus(vararg hrefs: String) = """
+        private fun multistatus(vararg hrefs: String, componentSet: String? = VTODO_COMPONENT_SET) = """
             <?xml version="1.0"?>
             <d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/">
                 <d:response>
@@ -458,18 +519,24 @@ class CalendarUrlSyncTest : DatabaseTest() {
                         <d:status>HTTP/1.1 200 OK</d:status>
                     </d:propstat>
                 </d:response>
-                ${hrefs.joinToString("") { calendar(it) }}
+                ${hrefs.joinToString("") { calendar(it, componentSet) }}
             </d:multistatus>
         """.trimIndent()
 
-        private fun calendar(href: String) = """
+        private const val VTODO_COMPONENT_SET =
+            "<cal:supported-calendar-component-set><cal:comp name=\"VTODO\" /></cal:supported-calendar-component-set>"
+
+        private const val VEVENT_COMPONENT_SET =
+            "<cal:supported-calendar-component-set><cal:comp name=\"VEVENT\" /></cal:supported-calendar-component-set>"
+
+        private fun calendar(href: String, componentSet: String? = VTODO_COMPONENT_SET) = """
             <d:response>
                 <d:href>$href</d:href>
                 <d:propstat>
                     <d:prop>
                         <d:resourcetype><d:collection /><cal:calendar /></d:resourcetype>
                         <d:displayname>List</d:displayname>
-                        <cal:supported-calendar-component-set><cal:comp name="VTODO" /></cal:supported-calendar-component-set>
+                        ${componentSet ?: ""}
                         <cs:getctag>$CTAG</cs:getctag>
                     </d:prop>
                     <d:status>HTTP/1.1 200 OK</d:status>

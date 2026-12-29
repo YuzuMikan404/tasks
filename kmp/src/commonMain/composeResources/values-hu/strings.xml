@@ -25,6 +25,7 @@
     <string name="yesterday_lowercase">tegnap</string>
     <string name="today_lowercase">ma</string>
     <string name="search_no_results">Nincs találat</string>
+    <string name="action_create_new_task">Új feladat létrehozása</string>
     <string name="subscription_required_description">Csupán 1$/év az összes funkcióért</string>
     <string name="add_task">Feladat létrehozása</string>
     <string name="show_unstarted">El nem kezdettek mutatása</string>
@@ -117,8 +118,6 @@
     <string name="supporter_summary">%1$s • Köszönöm!</string>
     <string name="sign_in_to_connect">Jelentkezz be a Tasks.org fiókod csatolásához</string>
     <string name="guest">Vendég</string>
-    <string name="donate">Adományozás</string>
-    <string name="donate_nag">Gondolkodjon el rajta, hogy adományozással támogassa az alkalmazást!</string>
     <string name="manage_subscription">Előfizetés módosítása</string>
     <string name="button_unsubscribe">Előfizetés lemondása</string>
     <string name="local_lists">Helyi listák</string>
@@ -174,10 +173,6 @@
     <string name="discard_changes">Változások elvetése?</string>
     <string name="discard">Elvetés</string>
     <string name="delete">Törlés</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d lista</item>
-        <item quantity="other">%1$d listák</item>
-    </plurals>
     <string name="caldav_server_other">Egyéb</string>
     <string name="caldav_server_type">Szerver típusa</string>
     <string name="caldav_server_unknown">Ismeretlen</string>
@@ -189,8 +184,6 @@
     <string name="url_invalid_scheme">http(s)://-el kell kezdődnie</string>
     <string name="url_required">Link szükséges</string>
     <string name="username_required">Felhasználónév szükséges</string>
-    <string name="etesync_account_description">EteSync.com accountot, vagy saját szervert igényel</string>
-    <string name="already_subscribed">Már előfizettél?</string>
     <string name="sign_in_subtitle">Már előfizettél vagy meghívtak, mint vendéget?</string>
     <string name="show_advanced_settings">Haladó beállítások mutatása</string>
     <string name="app_settings">Alkalmazás beállításai</string>
@@ -206,7 +199,6 @@
     <string name="contact_developer">Kapcsolatfelvétel a fejlesztővel</string>
     <string name="send_application_logs">Alkalmazás logok küldése</string>
     <string name="follow_reddit">Csatlakozás r/tasks</string>
-    <string name="follow_twitter">@tasks_org követése</string>
     <string name="source_code">Forráskód</string>
     <string name="third_party_licenses">Harmadik fél licenszei</string>
     <string name="terms_of_service">Szolgáltatási feltételek</string>
@@ -521,4 +513,12 @@
     <string name="mcp_copy">Másolás</string>
     <string name="new_filter">Új szűrő létrehozása</string>
     <string name="subscription_required">Előfizetés szükséges</string>
+    <string name="upgrade_blurb_1">Szia! Alexnek hívnak. Én vagyok a Tasks.org mögött álló független fejlesztő</string>
+    <string name="upgrade_blurb_2">Több ezer órát dolgoztam a Tasks.org appon, és a teljes forráskódot ingyenesen elérhetővé tettem. A munkám támogatása érdekében néhány funkció eléréséhez előfizetés szükséges</string>
+    <string name="dialog_pane_title">Párbeszédpanel</string>
+    <string name="above_average">Átlag felett</string>
+    <string name="expand_subtasks">Részfeladatok kibontása</string>
+    <string name="collapse_subtasks">Részfeladatok összecsukása</string>
+    <string name="lists">Listák</string>
+    <string name="guest_create_list_message">A megosztott listához jelenleg vendég hozzáféréssel rendelkezel. Saját privát listák létrehozásához és felhős szinkronizálásához Tasks.org előfizetésre van szükséged. Alternatívaként létrehozhatsz egy ingyenes helyi listát, ami ezen a készüléken tárolódik.</string>
 </resources>

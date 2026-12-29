@@ -17,7 +17,6 @@ import com.todoroo.andlib.utility.AndroidUtilities.atLeastTiramisu
 import dagger.hilt.android.AndroidEntryPoint
 import org.tasks.R
 import org.tasks.billing.PurchaseActivity
-import org.tasks.billing.PurchaseActivityViewModel
 import org.tasks.compose.FilterSelectionActivity.Companion.launch
 import org.tasks.compose.FilterSelectionActivity.Companion.registerForFilterPickerResult
 import org.jetbrains.compose.resources.stringResource
@@ -32,7 +31,6 @@ import org.tasks.dialogs.ThemePickerDialog.Companion.newThemePickerDialog
 import org.tasks.extensions.Context.openUri
 import org.tasks.locale.LocalePickerDialog
 import org.tasks.preferences.BasePreferences
-import org.tasks.themes.TasksSettingsTheme
 import org.tasks.themes.Theme
 import org.tasks.themes.ThemeBase
 import tasks.kmp.generated.resources.Res
@@ -73,7 +71,7 @@ class LookAndFeel : Fragment() {
                 is LookAndFeelHiltViewModel.ThemePickerResult.PurchaseRequired -> {
                     purchaseLauncher.launch(
                         Intent(context, PurchaseActivity::class.java)
-                            .putExtra(PurchaseActivityViewModel.EXTRA_SOURCE, "themes"),
+                            .putExtra(PurchaseActivity.EXTRA_SOURCE, "themes"),
                     )
                 }
             }
@@ -110,10 +108,7 @@ class LookAndFeel : Fragment() {
         container: ViewGroup?,
         savedInstanceState: android.os.Bundle?
     ) = content {
-        TasksSettingsTheme(
-            theme = theme.themeBase.index,
-            primary = theme.themeColor.primaryColor,
-        ) {
+        SettingsTheme(theme) {
             val translationsUrl = stringResource(Res.string.url_translations)
             LookAndFeelScreen(
                 themeName = baseThemeName(viewModel.themeIndex),

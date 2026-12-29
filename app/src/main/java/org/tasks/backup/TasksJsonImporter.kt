@@ -18,6 +18,9 @@ import com.todoroo.astrid.service.Upgrade_14_13
 import com.todoroo.astrid.service.Upgrade_15_10
 import com.todoroo.astrid.service.Upgrade_15_13
 import com.todoroo.astrid.service.Upgrade_15_13.Companion.canonicalized
+import com.todoroo.astrid.service.Upgrade_15_14_1
+import com.todoroo.astrid.service.Upgrade_15_14_2
+import com.todoroo.astrid.service.Upgrade_15_15_Status
 import com.todoroo.astrid.service.Upgrader
 import com.todoroo.astrid.service.Upgrader.Companion.V12_4
 import com.todoroo.astrid.service.Upgrader.Companion.V12_8
@@ -129,6 +132,12 @@ class TasksJsonImporter @Inject constructor(
             }
             if (version < Upgrade_15_10.VERSION) {
                 upgrade_15_10.migrateRandomReminder()
+            }
+            if (version in Upgrade_15_13.VERSION until Upgrade_15_14_1.VERSION) {
+                Upgrade_15_14_1(caldavDao).downloadAgain()
+            }
+            if (version < Upgrade_15_14_2.VERSION) {
+                Upgrade_15_14_2(caldavDao).downloadAgain()
             }
             Timber.d("Updating parents")
             caldavDao.updateParents(force = true)
@@ -430,6 +439,9 @@ class TasksJsonImporter @Inject constructor(
             result.skipCount++
             return
         }
+        if (version < Upgrade_15_15_Status.VERSION) {
+            statusFromBackupVtodo(backup, calendarUuidMap)?.let { task.status = it }
+        }
         task.suppressRefresh()
         task.suppressSync()
         taskDao.createNew(task)
@@ -559,6 +571,25 @@ class TasksJsonImporter @Inject constructor(
         result.importCount++
     }
 
+    private suspend fun statusFromBackupVtodo(
+        backup: TaskBackup,
+        calendarUuidMap: Map<String, String>,
+    ): Int? {
+        val vtodo = backup.vtodo ?: return null
+        val caldavTask = backup.caldavTasks?.firstOrNull { !it.isDeleted() } ?: return null
+        val calendarUuid = caldavTask.calendar?.let { calendarUuidMap[it] ?: it } ?: return null
+        val account = caldavDao.getCalendar(calendarUuid)?.account ?: return null
+        if (caldavDao.getAccountByUuid(account)?.accountType !in Upgrade_15_15_Status.CACHED_VTODO_TYPES) {
+            return null
+        }
+        return try {
+            Upgrade_15_15_Status.statusFromVtodo(vtodo)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read status from backup vtodo")
+            null
+        }
+    }
+
     private suspend fun findExistingAccount(account: CaldavAccount): CaldavAccount? =
         caldavDao.getAccounts().firstOrNull { existing ->
             existing.accountType == account.accountType &&
@@ -610,6 +641,8 @@ class TasksJsonImporter @Inject constructor(
                 R.string.p_current_version,
                 R.string.p_backups_android_backup_last,
                 R.string.p_device_install_version,
+                R.string.p_last_backup,
+                R.string.p_install_date,
         )
 
         private fun lastSyncValues(rawJson: String, key: String): List<Long?> = try {

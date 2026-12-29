@@ -27,6 +27,7 @@
     <string name="show_unstarted">Afișează datele nepornite</string>
     <string name="show_completed">Afișează finalizate</string>
     <string name="search_no_results">Niciun rezultat</string>
+    <string name="action_create_new_task">Creează o nouă sarcină</string>
     <string name="subscription_required_description">Deblochează toate caracteristicile pentru un USD/an</string>
     <string name="wear_install_app">Instalează pe telefon</string>
     <string name="add_task">Adaugă o sarcină</string>
@@ -92,7 +93,6 @@
     <string name="display_name">Afișează numele</string>
     <string name="price_per_month_with_currency">%1$s/lună</string>
     <string name="price_per_year_with_currency">%1$s/an</string>
-    <string name="donate_nag">Exprimă-ți sprijinul cu ajutorul unei donații!</string>
     <string name="manage_subscription">Modificarea abonamentului</string>
     <string name="button_unsubscribe">Anulare abonament</string>
     <string name="local_lists">Liste locale</string>
@@ -139,11 +139,6 @@
     <string name="discard_changes">Renunți la modificări?</string>
     <string name="discard">Modificări</string>
     <string name="delete">Șterge</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d listă</item>
-        <item quantity="few">%1$d liste</item>
-        <item quantity="other">%1$d liste</item>
-    </plurals>
     <string name="caldav_server_other">Altele</string>
     <string name="caldav_server_type">Tip de server</string>
     <string name="caldav_server_unknown">Necunoscut</string>
@@ -155,7 +150,6 @@
     <string name="url_invalid_scheme">Trebuie să înceapă cu http(s)://</string>
     <string name="url_required">URL necesar</string>
     <string name="username_required">Nume de utilizator necesar</string>
-    <string name="etesync_account_description">Necesită un cont cu EteSync.com sau un server auto-găzduit</string>
     <string name="show_advanced_settings">Afișează setările avansate</string>
     <string name="app_settings">Setările aplicației</string>
     <string name="whats_new">Ce este nou</string>
@@ -166,7 +160,6 @@
     <string name="contact_developer">Contactează dezvoltatorul</string>
     <string name="send_application_logs">Trimite jurnalele aplicației</string>
     <string name="follow_reddit">Alătură-te la r/tasks</string>
-    <string name="follow_twitter">Urmărește @tasks_org</string>
     <string name="source_code">Codul sursă</string>
     <string name="third_party_licenses">Licențe de la terți</string>
     <string name="privacy_policy">Politica de confidențialitate</string>
@@ -503,4 +496,12 @@
     <string name="mcp_copy">Copiază</string>
     <string name="new_filter">Crează filtru nou</string>
     <string name="subscription_required">Este necesar un abonament</string>
+    <string name="upgrade_blurb_1">Bună, mă numesc Alex. Sunt dezvoltatorul independent din spatele Tasks.org</string>
+    <string name="upgrade_blurb_2">Am petrecut mii de ore lucrând la Tasks.org și am publicat tot codul sursă online gratuit. Pentru a-mi susține munca, unele caracteristici necesită un abonament</string>
+    <string name="dialog_pane_title">Dialog</string>
+    <string name="above_average">Peste medie</string>
+    <string name="expand_subtasks">Extinde sub-sarcinile</string>
+    <string name="collapse_subtasks">Restrânge sub-sarcinile</string>
+    <string name="lists">Liste</string>
+    <string name="guest_create_list_message">În prezent, ai acces pentru invitați la listele partajate. Pentru a crea și sincroniza propriile liste private în cloud, vei avea nevoie de un abonament la Tasks.org. Sau poți crea o listă locală gratuită care rămâne pe acest dispozitiv.</string>
 </resources>

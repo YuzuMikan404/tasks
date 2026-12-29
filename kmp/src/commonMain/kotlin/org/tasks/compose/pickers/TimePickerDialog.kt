@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimeInputDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimePickerLayoutType
@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import org.jetbrains.compose.resources.stringResource
 import org.tasks.compose.PlatformBackHandler
+import org.tasks.compose.TasksBasicAlertDialog
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.cancel
 import tasks.kmp.generated.resources.ok
@@ -57,7 +58,7 @@ fun TimePickerDialog(
     } else {
         TimePickerLayoutType.Vertical
     }
-    BasicAlertDialog(
+    TasksBasicAlertDialog(
         onDismissRequest = { dismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = layoutType == TimePickerLayoutType.Vertical)
     ) {
@@ -76,9 +77,11 @@ fun TimePickerDialog(
                     if (displayMode == DisplayMode.Input) {
                         TimeInput(
                             state = state,
-                            colors = TimePickerDefaults.colors(
-                                timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary,
-                                timeSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            colors = TimeInputDefaults.colors(
+                                timeTextFieldColors = TimeInputDefaults.colors().timeTextFieldColors.copy(
+                                    focusedContainerColor = MaterialTheme.colorScheme.primary,
+                                    focusedTextColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
                             ),
                         )
                     } else {

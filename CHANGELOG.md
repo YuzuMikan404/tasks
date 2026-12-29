@@ -1,3 +1,141 @@
+### 15.16 (2026-12-27)
+
+* New search experience on Android and desktop
+  * Search finds tasks, lists, tags, filters, places, comments, and attachment
+    names
+  * Highlight matching words in search results
+  * Search matches individual words, or wrap in quotes for exact match
+  * Limit search to current view [#2503](https://github.com/tasks/tasks/issues/2503)
+  * Results sorted by best match [#2887](https://github.com/tasks/tasks/issues/2887)
+  * Create new task from search query [#1887](https://github.com/tasks/tasks/issues/1887)
+  * Ignore diacritics in search [#4825](https://github.com/tasks/tasks/issues/4825)
+  * Case-insensitive search for more languages [#3619](https://github.com/tasks/tasks/issues/3619)
+
+Android:
+  * New task list toolbar
+  * Fix crash on Vivo devices running Android 12 or 13
+
+Desktop:
+  * Ctrl-K and Ctrl-F to open search - @repparw [#4904](https://github.com/tasks/tasks/pull/4904)
+  * Add markdown toggle to Look & Feel settings
+
+Update translations:
+  * Brazilian Portuguese - @restlessSangoLeelo
+  * Chinese (Simplified) - Sketch6580
+  * Danish - @bargib
+  * Dutch - AlfredSpijker
+  * Estonian - Priit Jõerüüt
+  * French - @FlorianLeChat
+  * Korean - justcontributor
+  * Swedish - Daniel Nylander, @bittin
+  * Turkish - @emintufan
+
+### 15.15 (2026-12-20)
+
+* New Board view (Desktop, tablets, foldables, and Android XR) [#1882](https://github.com/tasks/tasks/issues/1882)
+  * Kanban-style board with To Do, In Progress, and Done columns
+  * Synchronized via iCalendar STATUS (Tasks.org Cloud, CalDAV, DAVx5, EteSync)
+  * Customize sticky note font, font size, and note size
+  * Drag and drop to move sticky notes to each column
+  * Drag and drop to rearrange subtasks
+* Delete Tasks.org Cloud account from settings
+* Fix a freeze when adding a home screen shortcut - @Golden007-prog [#4896](https://github.com/tasks/tasks/pull/4896)
+* Add iCalendar tests - @alt-13 [#4885](https://github.com/tasks/tasks/pull/4885)
+* Cleanup build warnings - @jheld [#4923](https://github.com/tasks/tasks/pull/4923)
+* Bug fixes and sign-in improvements
+* Fix price formatting on the paywall
+
+Android:
+  * Android XR support (Google Play only)
+  * Bring back persistent notifications on Android 14+ - @artempavlov [#4947](https://github.com/tasks/tasks/pull/4947)
+  * Refresh widgets after deleting a custom filter - @kvithayathil [#4878](https://github.com/tasks/tasks/pull/4878)
+
+Desktop:
+  * Dark title bar support on macOS [#4920](https://github.com/tasks/tasks/issues/4920)
+  * Report build number to AppImage [#4919](https://github.com/tasks/tasks/issues/4919)
+
+Update translations:
+  * Brazilian Portuguese - @restlessSangoLeelo
+  * Bulgarian - 109247019824
+  * Catalan - Ander Romero
+  * Chinese (Simplified) - hamburger2048, Sketch6580
+  * Czech - Kryštof Černý
+  * Danish - @bargib
+  * Dutch - AlfredSpijker
+  * Esperanto - Don Zouras
+  * Estonian - Priit Jõerüüt
+  * French - @FlorianLeChat
+  * German - Jonas Armonies, @ArkaKhorchidian
+  * Greek - Elias Potter
+  * Italian - @ppasserini
+  * Japanese - poske57, falihax
+  * Korean - justcontributor
+  * Macedonian - @stojkovskistefan
+  * Romanian - Igor Sorocean
+  * Russian - Vik
+  * Turkish - @emintufan, @HakanYilmazzz
+  * Ukrainian - @IhorHordiichuk
+
+### 15.14.2 (2026-11-30)
+
+* Fix parsing all day dates for Microsoft To Do
+* Fix importing subtasks for Microsoft To Do
+* Fix date-time calculation bugs
+* Fix hanging Tasks.org Cloud and CalDAV synchronization
+
+Android:
+  * Hide duplicated DAVx5 and CalDAV accounts [#4490](https://github.com/tasks/tasks/issues/4490)
+
+Desktop:
+  * Microsoft To Do sync is now free
+
+### 15.14.1 (2026-11-17)
+
+* Bug fix for Tasks.org Cloud and CalDAV sync
+
+Android:
+  * Don't show app updated banner for patch releases
+  * Fix GitHub sign in
+
+* Update translations:
+  * Esperanto - Don Zouras
+  * Spanish - Lucas Quintana
+
+### 15.14 (2026-11-13)
+
+* Add support for user certificate stores [#2137](https://github.com/tasks/tasks/issues/2137)
+
+Android:
+  * Google Play: Unlock features by restoring a card or GitHub payment
+  * F-Droid: Subscribe to Tasks.org Cloud or donate in-app with a card
+  * Add support for SilentSuite app
+  * Add support for DAVsky app [#4689](https://github.com/tasks/tasks/issues/4689)
+  * Fix crash on large descriptions [#3333](https://github.com/tasks/tasks/issues/3333)
+  * Fix 16kb alignment [#4582](https://github.com/tasks/tasks/issues/4582)
+  * Fix crash in settings screen
+
+Desktop:
+  * Add support for card payments
+  * Fix Windows ARM EteSync support
+
+Update translations:
+  * Armenian - Maxim Mkrtchyan
+  * Chinese (Simplified) - hamburger2048
+  * Danish - @bargib
+  * Dutch - Stephan Paternotte
+  * Esperanto - Don Zouras
+  * Estonian - Priit Jõerüüt
+  * French - @FlorianLeChat
+  * German - C. Rüdinger, pa po
+  * Hebrew - @ginger-co
+  * Italian - @ppasserini
+  * Japanese - Norara
+  * Korean - justcontributor
+  * Russian - @PONYATIN, Alexander P., George Shchennikov
+  * Serbian - @vale-decem
+  * Turkish - @emintufan, @oersen
+  * Uzbek - Davlat Davlatov
+
 ### 15.13 (2026-10-13)
 
 * Update icon set and add 1,800+ icons

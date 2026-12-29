@@ -22,15 +22,14 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LAYOUT_DIRECTION_LTR
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources.getDrawable
 import androidx.appcompat.view.ActionMode
-import androidx.appcompat.widget.SearchView
+import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.children
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -71,9 +70,6 @@ import com.google.android.material.snackbar.Snackbar
 import com.todoroo.andlib.utility.AndroidUtilities
 import com.todoroo.astrid.adapter.TaskAdapter
 import com.todoroo.astrid.adapter.TaskAdapterProvider
-import com.todoroo.astrid.api.AstridApiConstants.EXTRAS_OLD_DUE_DATE
-import com.todoroo.astrid.api.AstridApiConstants.EXTRAS_TASK_ID
-import com.todoroo.astrid.repeats.RepeatTaskHelper
 import com.todoroo.astrid.service.TaskCreator
 import com.todoroo.astrid.service.TaskDuplicator
 import org.tasks.data.TaskMover
@@ -89,17 +85,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.tasks.LocalBroadcastManager
 import org.tasks.R
+import org.tasks.board.boardOpened
+import org.tasks.board.isBoardSupported
 import org.tasks.ShortcutManager
-import org.tasks.TasksApplication
 import org.tasks.TasksUrls
 import org.tasks.activities.FilterSettingsActivity
 import org.tasks.activities.PlaceSettingsActivity
 import org.tasks.activities.TagSettingsActivity
 import org.tasks.analytics.Firebase
+import org.tasks.xr.isXrSupported
+import org.tasks.analytics.AnalyticsEvents
 import org.tasks.billing.PurchaseActivity
-import org.tasks.billing.PurchaseActivityViewModel
 import org.tasks.caldav.BaseCaldavCalendarSettingsActivity
-import org.tasks.caldav.LocalListSettingsActivity
 import org.tasks.caldav.TasksAccountDataRepository
 import org.tasks.compose.AlarmsDisabledBanner
 import org.tasks.compose.AppUpdatedBanner
@@ -120,8 +117,7 @@ import org.tasks.data.db.Database
 import org.tasks.data.db.SuspendDbUtils.chunkedMap
 import org.tasks.data.entity.Task
 import org.tasks.data.fetchTasks
-import org.tasks.data.getAccountForNewList
-import org.tasks.data.getOrCreateLocalAccount
+import org.tasks.data.getOrCreateAccountForNewList
 import org.tasks.data.listSettingsClass
 import org.tasks.data.open
 import org.tasks.data.sql.QueryTemplate
@@ -137,7 +133,6 @@ import org.tasks.extensions.Context.openUri
 import org.tasks.extensions.Context.toast
 import org.tasks.extensions.Fragment.safeStartActivityForResult
 import org.tasks.extensions.hideKeyboard
-import org.tasks.extensions.setOnQueryTextListener
 import org.tasks.filters.AstridOrderingFilter
 import org.tasks.filters.CaldavFilter
 import org.tasks.filters.CustomFilter
@@ -145,12 +140,9 @@ import org.tasks.filters.Filter
 import org.tasks.filters.FilterImpl
 import org.tasks.filters.MyTasksFilter
 import org.tasks.filters.PlaceFilter
-import org.tasks.filters.SearchFilter
 import org.tasks.filters.TagFilter
 import org.tasks.filters.key
-import org.tasks.kmp.org.tasks.time.DateStyle
 import org.tasks.kmp.org.tasks.time.DateFormatter
-import org.tasks.markdown.MarkdownProvider
 import org.tasks.TasksBuildConfig
 import org.tasks.preferences.Device
 import org.tasks.preferences.MainPreferences
@@ -162,6 +154,7 @@ import org.tasks.service.TaskCompleter
 import org.tasks.sync.SyncAdapters
 import org.tasks.sync.SyncSource
 import org.tasks.tags.TagPickerActivity
+import org.tasks.tasklist.CompletionMessages
 import org.tasks.tasklist.BannerAdapter
 import org.tasks.tasklist.DragAndDropRecyclerAdapter
 import org.tasks.tasklist.SectionedDataSource
@@ -172,12 +165,14 @@ import org.tasks.themes.ColorProvider
 import org.tasks.themes.TasksTheme
 import org.tasks.themes.Theme
 import org.tasks.themes.ThemeColor
-import org.tasks.time.DateTimeUtils2.currentTimeMillis
 import org.tasks.ui.Banner
 import org.tasks.ui.TaskListEvent
 import org.tasks.ui.TaskListEventBus
 import org.tasks.ui.TaskListViewModel
 import tasks.kmp.generated.resources.Res
+import tasks.kmp.generated.resources.board
+import tasks.kmp.generated.resources.collapse_subtasks
+import tasks.kmp.generated.resources.expand_subtasks
 import tasks.kmp.generated.resources.action_open
 import timber.log.Timber
 import java.util.Locale
@@ -185,10 +180,15 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.google.android.material.behavior.HideViewOnScrollBehavior
+import org.tasks.themes.accentSurface
+import org.tasks.themes.contentColor
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.forEach
 
 @AndroidEntryPoint
 class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickListener,
-        MenuItem.OnActionExpandListener, SearchView.OnQueryTextListener, ActionMode.Callback,
+        ActionMode.Callback,
         TaskViewHolder.ViewHolderCallbacks {
     private val repeatConfirmationReceiver = RepeatConfirmationReceiver()
 
@@ -212,10 +212,9 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
     @Inject lateinit var shortcutManager: ShortcutManager
     @Inject lateinit var taskCompleter: TaskCompleter
     @Inject lateinit var firebase: Firebase
-    @Inject lateinit var repeatTaskHelper: RepeatTaskHelper
+    @Inject lateinit var completionMessages: CompletionMessages
     @Inject lateinit var taskListEventBus: TaskListEventBus
     @Inject lateinit var database: Database
-    @Inject lateinit var markdown: MarkdownProvider
     @Inject lateinit var theme: Theme
     @Inject lateinit var tasksAccountDataRepository: TasksAccountDataRepository
 
@@ -227,10 +226,12 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
     private var reportedFullyDrawn = false
     private val bannerAdapter = BannerAdapter()
     private lateinit var filter: Filter
-    private lateinit var search: MenuItem
     private var mode: ActionMode? = null
     lateinit var themeColor: ThemeColor
     private var onClickMenu: () -> Unit = {}
+    private var toolbarContentColor = 0
+    private var floatingToolbarSlots = 0
+    private var floatingToolbarSlotWidth = 0
     private lateinit var binding: FragmentTaskListBinding
     private var windowInsets: PaddingValues? = null
     private var recyclerViewState: Parcelable? = null
@@ -333,23 +334,6 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
         caldavDao.watchHasWritableList()
             .onEach { hasWritableList = it }
             .launchIn(viewLifecycleOwner.lifecycleScope)
-
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if ((mainViewModel.state.value.filter as? SearchFilter)?.query?.isNotBlank() == true) {
-                    lifecycleScope.launch {
-                        mainViewModel.openLastViewedFilter()
-                    }
-                    if (search.isActionViewExpanded) {
-                        search.collapseActionView()
-                    }
-                    Timber.d("Filtro resettato")
-                } else {
-                    isEnabled = false // Disabilita il callback per consentire il comportamento predefinito
-                    requireActivity().onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
     }
 
     fun setNavigationClickListener(onClick: () -> Unit) {
@@ -390,7 +374,9 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
             left = startInset,
             right = endInset,
         )
-        binding.bottomAppBar.updatePadding(bottom = bottomInset)
+        binding.bottomToolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            bottomMargin = bottomInset + resources.getDimensionPixelSize(R.dimen.floating_toolbar_margin)
+        }
         val scrimLayoutParams = binding.systemBarScrim.layoutParams
         scrimLayoutParams.height = bottomInset
         binding.systemBarScrim.layoutParams = scrimLayoutParams
@@ -433,7 +419,7 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
         val baseFooterHeight = resources.getDimensionPixelSize(R.dimen.task_list_footer_height)
         val additionalFabSpace = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
-            56f,
+            88f,
             resources.displayMetrics
         ).toInt()
         recyclerView.updatePadding(bottom = baseFooterHeight + additionalFabSpace)
@@ -443,7 +429,11 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
                 listViewModel.updateBannerState()
                 launch {
                     listViewModel.banner.collect { banner ->
+                        val wasAtTop = !recyclerView.canScrollVertically(-1)
                         bannerAdapter.showBanner = banner != null
+                        if (banner != null && wasAtTop) {
+                            recyclerView.scrollToPosition(0)
+                        }
                     }
                 }
                 if (TasksBuildConfig.DEBUG) {
@@ -478,8 +468,9 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
         binding.toolbar.setTitleTextAppearance(requireContext(), com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
         binding.toolbar.setTitleTextColor(themeColor.primaryColor)
         binding.appbarlayout.addOnOffsetChangedListener { _, verticalOffset ->
-            if (verticalOffset == 0 && binding.bottomAppBar.isScrolledDown) {
-                binding.bottomAppBar.performShow()
+            val toolbarBehavior = HideViewOnScrollBehavior.from(binding.bottomToolbar)
+            if (verticalOffset == 0 && toolbarBehavior.isScrolledOut) {
+                toolbarBehavior.slideIn(binding.bottomToolbar)
             }
         }
 
@@ -491,7 +482,14 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
             backgroundTintList = ColorStateList.valueOf(themeColor.primaryColor)
             imageTintList = ColorStateList.valueOf(themeColor.colorOnPrimary)
         }
-        with (binding.bottomAppBar) {
+        val toolbarContainer = accentSurface(
+            themeColor.primaryColor,
+            MaterialColors.getColor(binding.floatingToolbar, com.google.android.material.R.attr.colorSurfaceContainerLowest),
+        )
+        toolbarContentColor = contentColor(toolbarContainer)
+        binding.floatingToolbar.backgroundTintList = ColorStateList.valueOf(toolbarContainer)
+        with (binding.floatingToolbarMenu) {
+            navigationIcon = navigationIcon?.mutate()?.apply { setTint(toolbarContentColor) }
             setOnMenuItemClickListener(this@TaskListFragment)
             setNavigationOnClickListener {
                 activity?.hideKeyboard()
@@ -500,17 +498,14 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
         }
         setupToolbarMenu()
         setupBottomAppBarMenu()
+        binding.bottomToolbar.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            view.post { fitFloatingToolbar() }
+        }
         bannerAdapter.content = {
             val context = LocalContext.current
             val mainActivityState = mainViewModel.state.collectAsStateWithLifecycle().value
             val state = listViewModel.state.collectAsStateWithLifecycle().value
             val banner = listViewModel.banner.collectAsStateWithLifecycle().value
-            BackHandler(enabled = state.searchQuery != null && mainActivityState.task == null) {
-                Timber.d("onBackPressed")
-                if (search.isActionViewExpanded) {
-                    search.collapseActionView()
-                }
-            }
             TasksTheme(
                 theme = theme.themeBase.index,
                 primary = theme.themeColor.primaryColor,
@@ -601,11 +596,11 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
                                                 PurchaseActivity::class.java
                                             ).apply {
                                                 putExtra(
-                                                    PurchaseActivityViewModel.EXTRA_NAME_YOUR_PRICE,
+                                                    PurchaseActivity.EXTRA_NAME_YOUR_PRICE,
                                                     !isTasksOrg
                                                 )
                                                 putExtra(
-                                                    PurchaseActivityViewModel.EXTRA_SOURCE,
+                                                    PurchaseActivity.EXTRA_SOURCE,
                                                     "banner"
                                                 )
                                             }
@@ -618,20 +613,15 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
                                 SubscriptionNagBanner(
                                     subscribe = {
                                         listViewModel.dismissBanner(tookAction = true)
-                                        if (TasksApplication.IS_GOOGLE_PLAY) {
-                                            context.startActivity(
-                                                Intent(
-                                                    context,
-                                                    PurchaseActivity::class.java
-                                                ).putExtra(
-                                                    PurchaseActivityViewModel.EXTRA_SOURCE,
-                                                    "nag"
-                                                )
+                                        context.startActivity(
+                                            Intent(
+                                                context,
+                                                PurchaseActivity::class.java
+                                            ).putExtra(
+                                                PurchaseActivity.EXTRA_SOURCE,
+                                                "nag"
                                             )
-                                        } else {
-                                            preferences.lastSubscribeRequest = currentTimeMillis()
-                                            context.openUri(R.string.url_donate)
-                                        }
+                                        )
                                     },
                                     dismiss = { listViewModel.dismissBanner() },
                                 )
@@ -733,14 +723,14 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
         }?.let {
             toolbar.inflateMenu(it)
         }
-        search = binding.toolbar.menu.findItem(R.id.menu_search).apply {
-            setOnActionExpandListener(this@TaskListFragment)
-            isVisible = false
+        if (isBoardSupported(requireContext())) {
+            val board = menu.findItem(R.id.menu_board).setVisible(true)
+            lifecycleScope.launch { board.title = getString(Res.string.board) }
         }
     }
 
     private fun setupBottomAppBarMenu() {
-        val appBar = binding.bottomAppBar
+        val appBar = binding.floatingToolbarMenu
         val menu = appBar.menu
         menu.clear()
         if (filter is PlaceFilter) {
@@ -752,25 +742,91 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
             sortMenu.isEnabled = false
             sortMenu.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         }
+        val collapse = menu.findItem(R.id.menu_collapse_subtasks)
+        val expand = menu.findItem(R.id.menu_expand_subtasks)
         if (!filter.supportsSubtasks() || taskAdapter.supportsAstridSorting()) {
-            menu.findItem(R.id.menu_collapse_subtasks).isVisible = false
-            menu.findItem(R.id.menu_expand_subtasks).isVisible = false
+            collapse.isVisible = false
+            expand.isVisible = false
+        } else {
+            lifecycleScope.launch {
+                collapse.title = getString(Res.string.collapse_subtasks)
+                expand.title = getString(Res.string.expand_subtasks)
+            }
         }
         menu.findItem(R.id.menu_voice_add).isVisible = device.voiceInputAvailable() && filter.isWritable
         menu.findItem(R.id.menu_clear_completed).isVisible = filter.isWritable
+        menu.forEach { it.icon = it.icon?.mutate()?.apply { setTint(toolbarContentColor) } }
+        appBar.overflowIcon = appBar.overflowIcon?.mutate()?.apply { setTint(toolbarContentColor) }
+        floatingToolbarSlots = floatingToolbarActions().size
+    }
+
+    private fun floatingToolbarActions(): List<MenuItem> {
+        val menu = binding.floatingToolbarMenu.menu
+        return FLOATING_TOOLBAR_ACTIONS
+            .mapNotNull { menu.findItem(it) }
+            .filter { it.isVisible && it.isEnabled }
+    }
+
+    private fun floatingToolbarActionViews(): List<View> =
+        binding.floatingToolbarMenu.children
+            .filterIsInstance<ActionMenuView>()
+            .flatMap { it.children }
+            .filter { (it.layoutParams as? ActionMenuView.LayoutParams)?.isOverflowButton == false }
+            .toList()
+
+    private fun fitFloatingToolbar() {
+        if (!isAdded) return
+        val coordinator = binding.taskListCoordinator
+        val available = coordinator.width - coordinator.paddingLeft - coordinator.paddingRight
+        if (available <= 0) return
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        binding.bottomToolbar.measure(unspecified, unspecified)
+        val shownViews = floatingToolbarActionViews()
+        floatingToolbarSlotWidth = maxOf(
+            floatingToolbarSlotWidth,
+            resources.getDimensionPixelSize(androidx.appcompat.R.dimen.abc_action_button_min_width_material),
+            shownViews.maxOfOrNull { it.measuredWidth } ?: 0,
+        )
+        val fixedWidth = binding.bottomToolbar.measuredWidth - shownViews.sumOf { it.measuredWidth }
+        val actions = floatingToolbarActions()
+        val shown = floatingToolbarSlots.coerceAtMost(actions.size)
+        val fits = ((available - fixedWidth) / floatingToolbarSlotWidth).coerceIn(0, actions.size)
+        if (fits == shown) return
+        floatingToolbarSlots = fits
+        actions.forEachIndexed { index, item ->
+            item.setShowAsAction(
+                if (index < fits) MenuItem.SHOW_AS_ACTION_ALWAYS else MenuItem.SHOW_AS_ACTION_NEVER
+            )
+        }
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
         Timber.d("onMenuItemClick($item)")
         return when (item.itemId) {
+            R.id.menu_board -> {
+                firebase.boardOpened(filter, AnalyticsEvents.SOURCE_MENU, xr = isXrSupported(requireContext()))
+                lifecycleScope.launch {
+                    parentFragmentManager.fragments
+                        .filterIsInstance<TaskEditFragment>()
+                        .firstOrNull()
+                        ?.save(remove = false)
+                    mainViewModel.setTask(null)
+                    mainViewModel.openBoard()
+                }
+                true
+            }
             R.id.menu_settings -> {
                 settingsLauncher.launch(Intent(context, MainPreferences::class.java))
                 true
             }
             R.id.menu_search -> {
-                if (!search.isActionViewExpanded) {
-                    search.isVisible = true
-                    search.expandActionView()
+                lifecycleScope.launch {
+                    parentFragmentManager.fragments
+                        .filterIsInstance<TaskEditFragment>()
+                        .firstOrNull()
+                        ?.save(remove = false)
+                    mainViewModel.setTask(null)
+                    mainViewModel.openSearch()
                 }
                 true
             }
@@ -902,19 +958,11 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
             firebase.addTask("fab")
         } else {
             Timber.e("createNewTask(): No writable list")
-            val account = caldavDao.getAccountForNewList(tasksAccountDataRepository)
-            if (account != null) {
-                listSettingsRequest.launch(
-                    Intent(activity, account.listSettingsClass())
-                        .putExtra(BaseCaldavCalendarSettingsActivity.EXTRA_CALDAV_ACCOUNT, account)
-                )
-            } else {
-                val localAccount = caldavDao.getOrCreateLocalAccount()
-                listSettingsRequest.launch(
-                    Intent(activity, LocalListSettingsActivity::class.java)
-                        .putExtra(BaseCaldavCalendarSettingsActivity.EXTRA_CALDAV_ACCOUNT, localAccount)
-                )
-            }
+            val account = caldavDao.getOrCreateAccountForNewList(tasksAccountDataRepository)
+            listSettingsRequest.launch(
+                Intent(activity, account.listSettingsClass())
+                    .putExtra(BaseCaldavCalendarSettingsActivity.EXTRA_CALDAV_ACCOUNT, account)
+            )
         }
     }
 
@@ -947,6 +995,11 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
     }
 
     private fun makeSnackbar(text: String): Snackbar? = activity?.let {
+        HideViewOnScrollBehavior.from(binding.bottomToolbar).let { toolbar ->
+            if (toolbar.isScrolledOut) {
+                toolbar.slideIn(binding.bottomToolbar, false)
+            }
+        }
         Snackbar.make(binding.taskListCoordinator, text, 4000)
                 .setAnchorView(R.id.fab)
                 .setBackgroundTint(it.getColor(R.color.dialog_background))
@@ -1023,32 +1076,6 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
 
     private fun onTaskListItemClicked(task: Task?) = lifecycleScope.launch {
         mainViewModel.setTask(task)
-    }
-
-    override fun onMenuItemActionExpand(item: MenuItem): Boolean {
-        firebase.logEvent(R.string.event_search)
-        search.setOnQueryTextListener(this)
-        listViewModel.setSearchQuery("")
-        return true
-    }
-
-    override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
-        search.isVisible = false
-        search.setOnQueryTextListener(null)
-        listViewModel.setFilter(filter)
-        listViewModel.setSearchQuery(null)
-        return true
-    }
-
-    override fun onQueryTextSubmit(query: String): Boolean {
-        mainViewModel.setFilter(SearchFilter(getString(R.string.FLA_search_filter, query.trim()), query.trim()))
-        search.collapseActionView()
-        return true
-    }
-
-    override fun onQueryTextChange(query: String): Boolean {
-        listViewModel.setSearchQuery(query)
-        return true
     }
 
     override fun onCreateActionMode(actionMode: ActionMode, menu: Menu): Boolean {
@@ -1204,6 +1231,11 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
         finishActionMode()
     }
 
+    override fun onDestroyView() {
+        finishActionMode()
+        super.onDestroyView()
+    }
+
     override fun onDestroyActionMode(mode: ActionMode) {
         this.mode = null
         if (taskAdapter.numSelected > 0) {
@@ -1336,61 +1368,17 @@ class TaskListFragment : Fragment(), OnRefreshListener, Toolbar.OnMenuItemClickL
     private inner class RepeatConfirmationReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             lifecycleScope.launch {
-                val tasks =
-                    (intent.getSerializableExtra(EXTRAS_TASK_ID) as? ArrayList<Long>)
-                        ?.let {
-                            Timber.d("Repeating tasks: $it")
-                            taskDao.fetch(it)
-                        }
-                        ?.filterNot { it.readOnly }
-                        ?.takeIf { it.isNotEmpty() }
-                        ?: return@launch
-                val isRecurringCompletion =
-                    tasks.size == 1 && tasks.first().let { it.isRecurring && !it.isCompleted }
-                val oldDueDate = if (isRecurringCompletion) {
-                    intent.getLongExtra(EXTRAS_OLD_DUE_DATE, 0)
-                } else {
-                    0
-                }
-                val undoCompletion = View.OnClickListener {
-                    lifecycleScope.launch {
-                        tasks
-                            .partition { it.isRecurring }
-                            .let { (recurring, notRecurring) ->
-                                recurring.forEach { repeatTaskHelper.undoRepeat(it, oldDueDate) }
-                                taskCompleter.setComplete(notRecurring, 0L)
-                            }
-                    }
-                }
-                if (isRecurringCompletion) {
-                    val task = tasks.first()
-                    val fullTitle = markdown.markdown(force = true).toMarkdown(task.title)?.toString() ?: ""
-                    val date = DateFormatter.create(context.is24HourFormat).relativeDateTime(
-                        task.dueDate,
-                        DateStyle.LONG,
-                        lowercase = true
-                    )
-                    val maxTitleLength = 30
-                    val title = if (fullTitle.length > maxTitleLength) {
-                        fullTitle.take(maxTitleLength - 1).trimEnd() + "…"
-                    } else {
-                        fullTitle
-                    }
-                    val text = getString(R.string.repeat_snackbar, title, date)
-                    makeSnackbar(text)?.setAction(R.string.DLG_undo, undoCompletion)?.show()
-                } else {
-                    val text = if (tasks.size == 1) {
-                        context.getString(R.string.snackbar_task_completed)
-                    } else {
-                        context.getString(R.string.snackbar_tasks_completed, tasks.size)
-                    }
-                    makeSnackbar(text)?.setAction(R.string.DLG_undo, undoCompletion)?.show()
-                }
+                val message = completionMessages.create(requireContext(), intent) ?: return@launch
+                makeSnackbar(message.text)
+                    ?.setAction(R.string.DLG_undo) { lifecycleScope.launch { message.undo() } }
+                    ?.show()
             }
         }
     }
 
     companion object {
+        private val FLOATING_TOOLBAR_ACTIONS =
+            listOf(R.id.menu_search, R.id.menu_sort, R.id.menu_voice_add, R.id.menu_open_map)
         const val ACTION_RELOAD = "action_reload"
         const val ACTION_DELETED = "action_deleted"
         private const val EXTRA_SELECTED_TASK_IDS = "extra_selected_task_ids"

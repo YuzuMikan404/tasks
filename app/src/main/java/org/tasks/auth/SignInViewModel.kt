@@ -1,163 +1,59 @@
 package org.tasks.auth
 
-import android.content.Context
-import android.content.Intent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import net.openid.appauth.AuthorizationException
-import net.openid.appauth.AuthorizationResponse
-import net.openid.appauth.ClientAuthentication.UnsupportedAuthenticationMethod
-import net.openid.appauth.GrantTypeValues
-import net.openid.appauth.TokenRequest
-import org.tasks.caldav.CaldavClientProvider
-import org.tasks.caldav.PurchaseTokenInUseException
-import org.tasks.data.UUIDHelper
-import org.tasks.data.dao.CaldavDao
-import org.tasks.data.entity.CaldavAccount
-import org.tasks.security.KeyStoreEncryption
-import timber.log.Timber
+import kotlinx.coroutines.flow.StateFlow
+import org.tasks.analytics.Firebase
+import org.tasks.billing.PurchaseState
+import org.tasks.compose.accounts.Platform
+import org.tasks.compose.accounts.SignInSession
+import org.tasks.compose.accounts.SignInState
+import org.tasks.compose.accounts.logSignInError
 import javax.inject.Inject
 
 @HiltViewModel
 class SignInViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val provider: CaldavClientProvider,
-    private val caldavDao: CaldavDao,
-    private val encryption: KeyStoreEncryption,
-    private val debugConnectionBuilder: DebugConnectionBuilder,
-    private val environment: TasksServerEnvironment,
+    signInHandler: SignInHandler,
+    purchaseState: PurchaseState,
+    firebase: Firebase,
 ) : ViewModel() {
-    var showSubscriptionRequiredDialog by mutableStateOf<Boolean?>(null)
+    private val session = SignInSession(
+        scope = viewModelScope,
+        signInHandler = signInHandler,
+        purchaseState = purchaseState,
+        reportFailure = { firebase.reportException(it) },
+        reportError = firebase::logSignInError,
+    )
+    val state: StateFlow<SignInState> = session.state
+    var provider: OAuthProvider? = null
         private set
-    var showWrongAccountEmail by mutableStateOf<String?>(null)
+    var retriedAfterPurchase = false
         private set
-    val error = MutableLiveData<Throwable>()
 
-    var authService: AuthorizationService? = null
-
-    fun handleError(e: Throwable) {
-        if (e is PurchaseTokenInUseException) {
-            showWrongAccountEmail = e.existingAccount
-        } else {
-            error.postValue(e)
+    fun signIn(provider: OAuthProvider, loginHint: String?, source: String? = null) {
+        if (state.value != SignInState.Idle) {
+            return
         }
+        start(provider, loginHint, source)
     }
 
-    fun showSubscriptionRequired(isGitHub: Boolean) {
-        showSubscriptionRequiredDialog = isGitHub
+    fun retry(provider: OAuthProvider, loginHint: String?, source: String? = null) {
+        if (state.value !is SignInState.Error.DifferentAccount) {
+            return
+        }
+        retriedAfterPurchase = false
+        start(provider, loginHint, source)
     }
 
-    fun initializeAuthService(iss: String) {
-        authService?.dispose()
-        authService = AuthorizationService(iss, context, debugConnectionBuilder, environment.caldavUrl)
-    }
+    fun purchaseStarted() = session.awaitPurchase()
 
-    suspend fun handleResult(authService: AuthorizationService, intent: Intent) {
-        val response = AuthorizationResponse.fromIntent(intent)
-        val ex = AuthorizationException.fromIntent(intent)
-        val authStateManager = authService.authStateManager
+    fun cancel() = session.cancel()
 
-        if (response != null || ex != null) {
-            authStateManager.updateAfterAuthorization(response, ex)
-        }
+    fun retryAfterPurchase(): Boolean = session.resumeAfterPurchase().also { retriedAfterPurchase = it }
 
-        if (response?.authorizationCode != null) {
-            authStateManager.updateAfterAuthorization(response, ex)
-            exchangeAuthorizationCode(authService, response)
-        }
-
-        ex?.let {
-            handleError(it)
-        }
-    }
-
-    suspend fun setupAccount(authService: AuthorizationService): CaldavAccount? {
-        val auth = authService.authStateManager.current
-        val tokenString = auth.accessToken ?: return null
-        val idToken = auth.idToken?.let { IdToken(it) } ?: return null
-        val sub = idToken.sub ?: return null
-        val username = "${authService.iss}_$sub"
-        return try {
-            val homeSet = provider
-                    .forUrl(
-                            environment.caldavUrl,
-                            username,
-                            tokenString
-                    )
-                    .use { it.homeSet() }
-            val password = encryption.encrypt(tokenString)
-            val account = caldavDao.getAccount(CaldavAccount.TYPE_TASKS, username)
-                    ?.let {
-                        it.copy(error = null, password = password)
-                            .also { caldavDao.update(it) }
-                    }
-                    ?: CaldavAccount(
-                        accountType = CaldavAccount.TYPE_TASKS,
-                        uuid = UUIDHelper.newUUID(),
-                        username = username,
-                        password = password,
-                        url = homeSet,
-                        name = idToken.email ?: idToken.login,
-                        serverType = CaldavAccount.SERVER_TASKS,
-                    ).let {
-                        it.copy(id = caldavDao.insert(it))
-                    }
-            account
-        } catch (e: Exception) {
-            Timber.d("setupAccount: caught ${e.javaClass.simpleName} - ${e.message}")
-            handleError(e)
-            null
-        }
-    }
-
-    private suspend fun exchangeAuthorizationCode(
-            authService: AuthorizationService,
-            authorizationResponse: AuthorizationResponse
-    ) {
-        val authStateManager = authService.authStateManager
-        val request = if (authService.isGitHub) {
-            authorizationResponse.createGithubTokenRequest()
-        } else {
-            authorizationResponse.createTokenExchangeRequest()
-        }
-        val clientAuthentication = try {
-            authStateManager.current.clientAuthentication
-        } catch (ex: UnsupportedAuthenticationMethod) {
-            throw ex
-        }
-        try {
-            authService.performTokenRequest(request, clientAuthentication)?.let {
-                authStateManager.updateAfterTokenResponse(it, null)
-                if (authStateManager.current.isAuthorized) {
-                    Timber.d("Authorization successful")
-                }
-            }
-        } catch (e: AuthorizationException) {
-            Timber.e(e)
-            authStateManager.updateAfterTokenResponse(null, e)
-        }
-    }
-
-    override fun onCleared() {
-        authService?.dispose()
-    }
-
-    companion object {
-        fun AuthorizationResponse.createGithubTokenRequest(): TokenRequest {
-            checkNotNull(authorizationCode) { "authorizationCode not available for exchange request" }
-            return TokenRequest
-                    .Builder(request.configuration, request.clientId)
-                    .setGrantType(GrantTypeValues.AUTHORIZATION_CODE)
-                    .setRedirectUri(request.redirectUri)
-                    .setCodeVerifier(request.codeVerifier)
-                    .setAuthorizationCode(authorizationCode)
-                    .setAdditionalParameters(emptyMap())
-                    .build()
-        }
+    private fun start(provider: OAuthProvider, loginHint: String?, source: String?) {
+        this.provider = provider
+        session.signIn(Platform.TASKS_ORG, provider = provider, loginHint = loginHint, source = source)
     }
 }

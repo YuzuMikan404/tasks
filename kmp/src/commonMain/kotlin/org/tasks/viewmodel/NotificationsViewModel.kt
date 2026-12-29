@@ -44,6 +44,10 @@ open class NotificationsViewModel(
     val showSystemNotificationSettings: Boolean =
         platformConfiguration.supportsSystemNotificationSettings
     val showOngoingNotifications: Boolean = platformConfiguration.supportsOngoingNotifications
+    open val showPersistentNotifications: Boolean get() = showOngoingNotifications
+    var canUsePersistentNotifications by mutableStateOf(true)
+        protected set
+
     val showBundleNotifications: Boolean = platformConfiguration.supportsBundledNotifications
     val showVoiceReminders: Boolean = platformConfiguration.supportsVoiceReminders
     val showCompletionSound: Boolean = platformConfiguration.supportsCompletionSound
@@ -123,11 +127,13 @@ open class NotificationsViewModel(
         settings = settings.copy(
             persistentNotifications = enabled,
             wearableNotifications = if (enabled) false else settings.wearableNotifications,
+            swipeToSnoozeEnabled = if (enabled) false else settings.swipeToSnoozeEnabled,
         )
         persist {
             appPreferences.setPersistentNotifications(enabled)
             if (enabled) {
                 appPreferences.setWearableNotifications(false)
+                appPreferences.setSwipeToSnoozeEnabled(false)
             }
             rescheduleNotifications(ReminderChange.PENDING)
         }
@@ -161,8 +167,18 @@ open class NotificationsViewModel(
     }
 
     fun updateSwipeToSnooze(enabled: Boolean) {
-        settings = settings.copy(swipeToSnoozeEnabled = enabled)
-        persist { appPreferences.setSwipeToSnoozeEnabled(enabled) }
+        val disablePersistent = enabled && canUsePersistentNotifications
+        settings = settings.copy(
+            swipeToSnoozeEnabled = enabled,
+            persistentNotifications = if (disablePersistent) false else settings.persistentNotifications,
+        )
+        persist {
+            appPreferences.setSwipeToSnoozeEnabled(enabled)
+            if (disablePersistent) {
+                appPreferences.setPersistentNotifications(false)
+                rescheduleNotifications(ReminderChange.PENDING)
+            }
+        }
     }
 
     fun setSnoozeTime(minutes: Int) {

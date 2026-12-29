@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import org.tasks.compose.PlatformBackHandler
+import org.tasks.compose.TasksAlertDialog
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.CaldavAccount.Companion.SERVER_MAILBOX_ORG
 import org.tasks.data.entity.CaldavAccount.Companion.SERVER_NEXTCLOUD
@@ -78,6 +78,11 @@ import tasks.kmp.generated.resources.sign_in
 import tasks.kmp.generated.resources.sync_metadata
 import tasks.kmp.generated.resources.url
 import tasks.kmp.generated.resources.user
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 data class CaldavAccountState(
     val url: String = "",
@@ -91,6 +96,7 @@ data class CaldavAccountState(
     val isLoading: Boolean = false,
     val snackbar: String? = null,
     val account: CaldavAccount? = null,
+    val loaded: Boolean = false,
     val metadataVisible: Boolean = false,
     val metadataChecked: Boolean = false,
     val metadataInteractable: Boolean = true,
@@ -150,6 +156,7 @@ fun CaldavAccountScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)
                 .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
         ) {
             if (state.isLoading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -296,12 +303,13 @@ fun CaldavAccountScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(SettingsContentPadding),
         )
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = {
                 Text(
@@ -331,7 +339,7 @@ fun CaldavAccountScreen(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = { onDiscardDialogChange(false) },
             title = {
                 Text(
@@ -356,7 +364,7 @@ fun CaldavAccountScreen(
     }
 
     if (state.metadataSwitchFrom != null) {
-        AlertDialog(
+        TasksAlertDialog(
             onDismissRequest = onCancelMetadataSwitch,
             title = {
                 Text(

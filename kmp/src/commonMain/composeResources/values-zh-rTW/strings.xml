@@ -3,6 +3,7 @@
     <string name="search">搜尋</string>
     <string name="subscription_required_description">解鎖所有功能最低僅需每年 1 美元</string>
     <string name="search_no_results">沒有結果</string>
+    <string name="action_create_new_task">建立新工作</string>
     <string name="filter_my_tasks">我的工作</string>
     <string name="filter_notifications">通知</string>
     <string name="filter_snoozed">延後</string>
@@ -115,8 +116,6 @@
     <string name="supporter_summary">%1$s • 感謝您！</string>
     <string name="sign_in_to_connect">登入以連線您的 Tasks.org 帳戶</string>
     <string name="guest">訪客</string>
-    <string name="donate">捐贈</string>
-    <string name="donate_nag">考慮透過捐款來表達您的支持！</string>
     <string name="manage_subscription">變更訂閱</string>
     <string name="button_unsubscribe">取消訂閱</string>
     <string name="local_lists">本機清單</string>
@@ -171,9 +170,6 @@
     <string name="discard_changes">要捨棄更改嗎 ?</string>
     <string name="discard">捨棄</string>
     <string name="delete">刪除</string>
-    <plurals name="list_count">
-        <item quantity="other">%1$d 個清單</item>
-    </plurals>
     <string name="caldav_server_other">其他</string>
     <string name="caldav_server_type">伺服器類型</string>
     <string name="caldav_server_unknown">未知</string>
@@ -185,8 +181,6 @@
     <string name="url_invalid_scheme">必須由 http(s):// 開頭</string>
     <string name="url_required">需要URL</string>
     <string name="username_required">需要使用者名稱</string>
-    <string name="etesync_account_description">需要 EteSync.com 帳戶或自架伺服器</string>
-    <string name="already_subscribed">已經是訂閱者了嗎？</string>
     <string name="sign_in_subtitle">已經是訂閱者或受邀訪客？</string>
     <string name="show_advanced_settings">顯示進階設定</string>
     <string name="app_settings">應用程式設定</string>
@@ -198,7 +192,6 @@
     <string name="contact_developer">聯絡開發人員</string>
     <string name="send_application_logs">傳送應用程式日誌</string>
     <string name="follow_reddit">加入 r/tasks</string>
-    <string name="follow_twitter">追蹤 @tasks_org</string>
     <string name="source_code">源碼</string>
     <string name="third_party_licenses">第三方許可證</string>
     <string name="terms_of_service">服務條款</string>
@@ -490,4 +483,12 @@
     <string name="mcp_copy">複製</string>
     <string name="new_filter">新增過濾器</string>
     <string name="subscription_required">需要訂閱</string>
+    <string name="upgrade_blurb_1">嗨！我的名字是 Alex。我是 Tasks.org 背後的獨立開發者</string>
+    <string name="upgrade_blurb_2">我花了數千小時的心血在開發 Tasks.org 上，並且將所有程式碼免費開源。為了支持我的工作，某些功能需要訂閱</string>
+    <string name="dialog_pane_title">對話方塊</string>
+    <string name="above_average">高於平均</string>
+    <string name="expand_subtasks">展開副工作</string>
+    <string name="collapse_subtasks">收起次工作</string>
+    <string name="lists">清單</string>
+    <string name="guest_create_list_message">您目前擁有共享清單的訪客存取權限。若要建立並同步自己的私人清單至雲端，您需要 Tasks.org 訂閱。或者，您可以建立免費的本地清單，留在此裝置上。</string>
 </resources>

@@ -15,8 +15,6 @@ interface WorkManager : BackgroundWork {
 
     override suspend fun sync(source: SyncSource)
 
-    suspend fun startEnqueuedSync()
-
     override fun updateBackgroundSync()
 
     override suspend fun scheduleRefresh(timestamp: Long)
@@ -31,7 +29,7 @@ interface WorkManager : BackgroundWork {
 
     fun scheduleDriveUpload(uri: Uri, purge: Boolean)
 
-    fun updatePurchases()
+    override fun updatePurchases()
 
     override suspend fun scheduleBlogFeedCheck()
 

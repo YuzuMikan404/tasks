@@ -28,6 +28,8 @@ import tasks.kmp.generated.resources.ic_ksync
 import tasks.kmp.generated.resources.ic_google
 import tasks.kmp.generated.resources.ic_microsoft_tasks
 import tasks.kmp.generated.resources.ic_round_icon
+import tasks.kmp.generated.resources.ic_silentsuite
+import tasks.kmp.generated.resources.ic_xandikos
 import tasks.kmp.generated.resources.kvaesitso
 import tasks.kmp.generated.resources.ksync
 import tasks.kmp.generated.resources.mcp_server
@@ -36,6 +38,7 @@ import tasks.kmp.generated.resources.microsoft_selection_description
 import tasks.kmp.generated.resources.microsoft_selection_description_googleplay
 import tasks.kmp.generated.resources.pebble
 import tasks.kmp.generated.resources.radicale
+import tasks.kmp.generated.resources.silentsuite
 import tasks.kmp.generated.resources.tasker
 import tasks.kmp.generated.resources.tasks_org_account
 import tasks.kmp.generated.resources.thunderbird
@@ -75,6 +78,10 @@ import tasks.kmp.generated.resources.works_with_wear_requires_googleplay
 import tasks.kmp.generated.resources.works_with_wearables
 import tasks.kmp.generated.resources.works_with_thunderbird_description
 import tasks.kmp.generated.resources.works_with_wear_description
+import tasks.kmp.generated.resources.works_with_xr_description
+import tasks.kmp.generated.resources.android_xr
+import tasks.kmp.generated.resources.works_with_xandikos_description
+import tasks.kmp.generated.resources.xandikos
 
 data class WorksWithLinks(
     val web: String,
@@ -202,6 +209,18 @@ val worksWithCatalog = listOf(
                 tags = setOf(WorksWithTag.ANDROID, WorksWithTag.OFFICIAL),
                 links = WorksWithLinks(web = TasksUrls.PEBBLE_LISTING),
             ),
+            WorksWithEntry(
+                title = Res.string.android_xr,
+                description = Res.string.works_with_xr_description,
+                icon = TasksIcons.HEAD_MOUNTED_DEVICE,
+                tags = setOf(WorksWithTag.ANDROID, WorksWithTag.OFFICIAL),
+                requiresStore = AppStore.GOOGLE_PLAY,
+                requiresStoreDescription = Res.string.works_with_wear_requires_googleplay,
+                links = WorksWithLinks(
+                    web = TasksUrls.GOOGLE_PLAY_LISTING,
+                    play = "org.tasks",
+                ),
+            ),
         ),
     ),
     WorksWithGroup(
@@ -286,6 +305,18 @@ val worksWithCatalog = listOf(
                     play = "com.infomaniak.sync",
                 ),
             ),
+            WorksWithEntry(
+                title = Res.string.silentsuite,
+                description = Res.string.etesync_selection_description,
+                iconDrawable = Res.drawable.ic_silentsuite,
+                tintIcon = false,
+                tags = setOf(WorksWithTag.ANDROID, WorksWithTag.SYNC),
+                links = WorksWithLinks(
+                    web = "https://silentsuite.io",
+                    play = "io.silentsuite.android",
+                    fdroid = "io.silentsuite.android",
+                ),
+            ),
         ),
     ),
     WorksWithGroup(
@@ -304,6 +335,14 @@ val worksWithCatalog = listOf(
                 icon = TasksIcons.DNS,
                 tags = setOf(WorksWithTag.SYNC),
                 links = WorksWithLinks(web = "https://radicale.org/"),
+            ),
+            WorksWithEntry(
+                title = Res.string.xandikos,
+                description = Res.string.works_with_xandikos_description,
+                iconDrawable = Res.drawable.ic_xandikos,
+                tintIcon = false,
+                tags = setOf(WorksWithTag.SYNC),
+                links = WorksWithLinks(web = "https://www.xandikos.org/"),
             ),
         ),
     ),

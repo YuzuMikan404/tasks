@@ -25,6 +25,7 @@
     <string name="today">Oggi</string>
     <string name="today_lowercase">oggi</string>
     <string name="search_no_results">Nessun risultato</string>
+    <string name="action_create_new_task">Crea nuova attività</string>
     <string name="subscription_required_description">Sblocca tutte le funzionalità con $1 USD/anno</string>
     <string name="add_task">Aggiungi attività</string>
     <string name="show_unstarted">Mostra non iniziate</string>
@@ -100,10 +101,10 @@
     <string name="sort_ascending">Crescente</string>
     <string name="sort_descending">Decrescente</string>
     <string name="completed_tasks_at_bottom">Sposta le attività completate in basso</string>
-    <string name="subtasks">Attività secondaria</string>
+    <string name="subtasks">Attività secondarie</string>
     <string name="sort_not_available">Non disponibile per etichette, filtri o luoghi</string>
     <string name="none">Nessuno</string>
-    <string name="ok">Ok</string>
+    <string name="ok">OK</string>
     <string name="cancel">Annulla</string>
     <string name="accept">Accetta</string>
     <string name="back">Indietro</string>
@@ -115,8 +116,6 @@
     <string name="supporter_summary">%1$s • Grazie!</string>
     <string name="sign_in_to_connect">Accedi per connettere il tuo account Tasks.org</string>
     <string name="guest">Ospite</string>
-    <string name="donate">Dona</string>
-    <string name="donate_nag">Dimostra il tuo sostegno con una donazione!</string>
     <string name="manage_subscription">Modifica abbonamento</string>
     <string name="button_unsubscribe">Annulla abbonamento</string>
     <string name="local_lists">Liste locali</string>
@@ -173,11 +172,6 @@
     <string name="discard_changes">Annullare le modifiche?</string>
     <string name="discard">Sì, annulla</string>
     <string name="delete">Elimina</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d lista</item>
-        <item quantity="many">%1$d liste</item>
-        <item quantity="other">%1$d liste</item>
-    </plurals>
     <string name="failed_to_save_task">Salvataggio attività non riuscito</string>
     <string name="supporter_summary_no_price">Grazie!</string>
     <string name="debug">Debug</string>
@@ -192,8 +186,6 @@
     <string name="url_invalid_scheme">Deve iniziare con http(s)://</string>
     <string name="url_required">URL obbligatoria</string>
     <string name="username_required">Nome utente obbligatorio</string>
-    <string name="etesync_account_description">Richiede un account EteSync.com o un server self-hosted</string>
-    <string name="already_subscribed">Sei già abbonato?</string>
     <string name="sign_in_subtitle">Sei già abbonato o sei stato invitato?</string>
     <string name="show_advanced_settings">Mostra impostazioni avanzate</string>
     <string name="app_settings">Impostazioni app</string>
@@ -209,7 +201,6 @@
     <string name="contact_developer">Contatta lo sviluppatore</string>
     <string name="send_application_logs">Invia i log dell'applicazione</string>
     <string name="follow_reddit">Unisciti a r/tasks</string>
-    <string name="follow_twitter">Segui @tasks_org</string>
     <string name="source_code">Codice sorgente</string>
     <string name="third_party_licenses">Licenze di terze parti</string>
     <string name="terms_of_service">Termini del servizio</string>
@@ -343,7 +334,7 @@
     <string name="repeats_plural">Ripeti ogni %1$s</string>
     <string name="repeats_plural_on">Ripetuta ogni %1$s il %2$s</string>
     <string name="repeats_plural_until">Ripeti ogni %1$s fino al %2$s</string>
-    <string name="repeats_plural_number_of_times">Ripetuta ogni %1$s, cade il %2$d %3$s</string>
+    <string name="repeats_plural_number_of_times">Si ripete ogni %1$s, per %2$d %3$s</string>
     <string name="repeats_plural_on_until">Ripeti ogni %1$s il %2$s fino al %3$s</string>
     <string name="repeats_plural_on_number_of_times">Ripetuta ogni %1$s il %2$s, cade il %3$d %4$s</string>
     <string name="repeats_minutely">ogni minuto</string>
@@ -517,7 +508,7 @@
     <string name="TEA_add_subtask">Aggiungi attività secondaria</string>
     <string name="subtasks_multilevel_google_task">Google Tasks non supporta attività secondarie su più livelli</string>
     <string name="subtasks_multilevel_microsoft">Attività secondarie multilivello non supportate da Microsoft To Do</string>
-    <string name="customize_drawer">Personalizza il menù laterale</string>
+    <string name="customize_drawer">Personalizza il menu laterale</string>
     <string name="customize_drawer_summary">Trascina e rilascia le voci del menù per riorganizzarlo</string>
     <string name="hide_unused_tags">Nascondi etichette non usate</string>
     <string name="hide_unused_places">Nascondi luoghi non usati</string>
@@ -562,7 +553,6 @@
     <string name="delete_list_warning">Tutte le attività in questo elenco verranno cancellate. Questo non può essere annullato!</string>
     <string name="wrong_account">Accesso fallito</string>
     <string name="wrong_account_message">Il tuo abbonamento è già collegato a %1$s. Se ritieni che si tratti di un errore, contatta %2$s</string>
-    <string name="mcp_server_summary">Lascia che gli assistenti AI su questo computer leggano e gestiscano i tuoi dati</string>
     <string name="mcp_server_enable">Servi i dati via MCP</string>
     <string name="mcp_server_enable_summary">Funziona solo su questo computer, al 127.0.0.1. Nulla è esposto alla rete.</string>
     <string name="mcp_status_running">In esecuzione sulla porta %1$d</string>
@@ -574,13 +564,24 @@
     <string name="mcp_access_read_write_summary">Gli assistenti possono anche creare, modificare ed eliminare attività, elenchi, tag, luoghi e promemoria.</string>
     <string name="mcp_access_advanced_summary">Scegli esattamente quali strumenti possono utilizzare gli assistenti.</string>
     <string name="mcp_tools">Strumenti</string>
-    <string name="mcp_tools_summary">Uno strumento che disattivi non viene mai offerto all\'assistente, quindi non può chiedere di riattivarlo. Riavvia il server.</string>
+    <string name="mcp_tools_summary">Uno strumento che disattivi non viene mai offerto all'assistente, quindi non può chiedere di riattivarlo. Riavvia il server.</string>
     <string name="mcp_tools_enabled">%1$d su %2$d attivi</string>
-    <string name="mcp_tools_group_tasks">Attività</string>
+    <string name="tasks">Attività</string>
     <string name="mcp_tools_group_accounts">Sincronizza account</string>
     <string name="mcp_connect">Connetti un assistente</string>
     <string name="mcp_connect_summary">Copialo nel tuo assistente, quindi riavvialo. Il token è già incluso, quindi mantienilo privato.</string>
     <string name="mcp_copied">Copiato</string>
     <string name="mcp_hide">Nascondi</string>
     <string name="subscription_required">Richiede un abbonamento</string>
+    <string name="supporter">Sostenitore di Tasks.org</string>
+    <string name="mcp_reveal">Mostra</string>
+    <string name="works_with_tag_official">Ufficiale</string>
+    <string name="upgrade_blurb_1">Ciao! Mi chiamo Alex. Sono lo sviluppatore indipendente di Tasks.org</string>
+    <string name="upgrade_blurb_2">Ho dedicato a Tasks.org migliaia di ore di lavoro, pubblicando tutto il codice sorgente online, gratuitamente. Per supportare il mio lavoro alcune funzioni richiedono un abbonamento</string>
+    <string name="dialog_pane_title">Finestra di dialogo</string>
+    <string name="above_average">Sopra la media</string>
+    <string name="expand_subtasks">Espandi attività secondarie</string>
+    <string name="collapse_subtasks">Comprimi attività secondarie</string>
+    <string name="lists">Liste</string>
+    <string name="guest_create_list_message">Attualmente hai accesso come ospite alle liste condivise. Per creare e sincronizzare le tue liste private sul cloud, è necessario un abbonamento a Tasks.org. In alternativa, puoi creare gratuitamente una lista locale che resterà su questo dispositivo.</string>
 </resources>

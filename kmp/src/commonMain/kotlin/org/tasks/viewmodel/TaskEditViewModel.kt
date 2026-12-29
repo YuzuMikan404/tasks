@@ -67,8 +67,10 @@ import org.tasks.data.subtaskKey
 import org.tasks.data.fetchTasks
 import org.tasks.data.getDefaultAlarms
 import org.tasks.data.setDefaultReminders
+import org.tasks.data.createDueDate
 import org.tasks.data.dao.AlarmDao
 import org.tasks.data.dao.CaldavDao
+import org.tasks.data.dao.GoogleTaskDao
 import org.tasks.data.dao.TagDao
 import org.tasks.data.dao.TagDataDao
 import org.tasks.data.dao.TaskDao
@@ -93,7 +95,6 @@ import org.tasks.service.TaskDeleter
 import org.tasks.time.DateTime
 import org.tasks.time.DateTimeUtils2.currentTimeMillis
 import org.tasks.time.noon
-import org.tasks.time.startOfDay
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.no_title
 
@@ -106,12 +107,12 @@ private val anonymousEditors = AtomicLong(0)
 class TaskEditViewModel(
     taskId: Long,
     private val remoteId: String,
-    private val listId: Long?,
-    private val tagUuid: String?,
     private val isSubtaskDraft: Boolean = false,
+    private val inheritParentStatus: Boolean = false,
     private val taskDao: TaskDao,
     private val taskSaver: TaskSaver,
     private val caldavDao: CaldavDao,
+    private val googleTaskDao: GoogleTaskDao,
     private val taskMover: TaskMover,
     private val tagDao: TagDao,
     private val tagDataDao: TagDataDao,
@@ -124,6 +125,7 @@ class TaskEditViewModel(
     private val taskDeleter: TaskDeleter,
     private val treeRegistry: SubtaskTreeRegistry,
     private val subtaskWriter: SubtaskTreeWriter,
+    private val createTask: suspend (remoteId: String) -> Task,
     private val refreshFlow: Flow<Unit> = emptyFlow(),
     private val taskCreator: TaskCreator = TaskCreator(),
     private val untitled: suspend () -> String = { getString(Res.string.no_title) },
@@ -285,16 +287,13 @@ class TaskEditViewModel(
     private val loader = TaskEditLoader(
         taskId = this.taskId,
         uuid = uuid,
-        listId = listId,
-        tagUuid = tagUuid,
         isSubtaskDraft = isSubtaskDraft,
         taskDao = taskDao,
         caldavDao = caldavDao,
         tagDataDao = tagDataDao,
         alarmDao = alarmDao,
         appPreferences = appPreferences,
-        taskCreator = taskCreator,
-        log = log,
+        createTask = createTask,
     )
 
     init {
@@ -326,7 +325,7 @@ class TaskEditViewModel(
                 // row yet: the nav host builds this editor before it disposes the one it replaces.
                 // Asked for first, so it runs while this reads preferences.
                 pendingSaves.flushPending(saveKey)
-                // Read before waiting. This has nothing to do with the row, and on composeApp it is
+                // Read before waiting. This has nothing to do with the row, and on desktop and iOS it is
                 // an unbounded DataStore read - holding a task's save lock across it blocks the
                 // departing editor's teardown save, on desktop past the shutdown timeout, which
                 // loses the edit outright.
@@ -478,6 +477,20 @@ class TaskEditViewModel(
         }
     }
 
+    private fun inheritedStatus(parentKey: String): Int {
+        if (!inheritParentStatus) return Task.Status.NEEDS_ACTION
+        val parent = if (parentKey == treeKey.value) {
+            _state.value.task
+        } else {
+            subtaskTrees.get(parentKey)?.task
+        }
+        return if (parent?.status == Task.Status.IN_PROCESS) {
+            Task.Status.IN_PROCESS
+        } else {
+            Task.Status.NEEDS_ACTION
+        }
+    }
+
     private fun State.withStagedTitle(): State {
         val staged = nodeTree()?.get(treeKey.value)?.stagedTitle ?: return this
         return if (staged == task.title) this else copy(task = task.copy(title = staged))
@@ -508,6 +521,7 @@ class TaskEditViewModel(
         val task = taskCreator.createBlankTask()
         val list = _state.value.list
         val sibling = after?.let { subtaskTrees.get(it.key) }
+        task.status = inheritedStatus(sibling?.parentKey ?: treeKey.value)
         val node = if (sibling != null) {
             subtaskTrees.addAfter(sibling = sibling, task = task, list = list)
         } else {
@@ -901,7 +915,7 @@ class TaskEditViewModel(
     private fun applyRecurrence(recurrence: String?) {
         _state.update { state ->
             val dueDate = if (!recurrence.isNullOrBlank() && state.task.dueDate == 0L) {
-                currentTimeMillis().startOfDay()
+                createDueDate(Task.URGENCY_TODAY, 0)
             } else {
                 state.task.dueDate
             }
@@ -1040,6 +1054,12 @@ class TaskEditViewModel(
     }
 
     fun save() {
+        if (_saving.value) return
+        val current = _state.value
+        if (!current.isLoading && !current.isDraft && !current.hasChanges && !current.pendingSideEffects) {
+            _closeEvents.tryEmit(Unit)
+            return
+        }
         if (!_saving.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
@@ -1052,7 +1072,7 @@ class TaskEditViewModel(
         }
     }
 
-    fun markComplete() {
+    fun toggleCompleted() {
         if (!_saving.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
@@ -1072,7 +1092,7 @@ class TaskEditViewModel(
                 if (snapshot.task.id > 0 && !snapshot.deleted) {
                     try {
                         pendingSaves.withLock(lockKey) {
-                            taskCompleter.setComplete(snapshot.task.id, true)
+                            taskCompleter.setComplete(snapshot.task.id, !snapshot.task.isCompleted)
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -1177,11 +1197,19 @@ class TaskEditViewModel(
         if (snapshot.isNew) {
             taskDao.inTransaction {
                 taskDao.createNew(task)
-                caldavDao.insert(
-                    task = task,
-                    caldavTask = CaldavTask(task = task.id, calendar = list.uuid),
-                    addToTop = snapshot.addTasksToTop,
-                )
+                if (list.isGoogleTasks) {
+                    googleTaskDao.insertAndShift(
+                        task = task,
+                        caldavTask = CaldavTask(task = task.id, calendar = list.uuid, remoteId = null),
+                        top = snapshot.addTasksToTop,
+                    )
+                } else {
+                    caldavDao.insert(
+                        task = task,
+                        caldavTask = CaldavTask(task = task.id, calendar = list.uuid),
+                        addToTop = snapshot.addTasksToTop,
+                    )
+                }
                 applyTagsIfNeeded(snapshot, task)
             }
             applyAlarmsIfNeeded(snapshot, task)

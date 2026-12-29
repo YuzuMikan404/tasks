@@ -24,6 +24,7 @@ import org.mockito.kotlin.whenever
 import org.tasks.data.SubtaskNode
 import org.tasks.data.SubtaskTreeWriter
 import org.tasks.data.PendingTask
+import org.tasks.data.NewTaskCreator
 import org.tasks.data.SubtaskTreeRegistry
 import org.tasks.data.SubtaskTrees
 import org.tasks.data.TaskMover
@@ -112,10 +113,12 @@ abstract class TaskEditViewModelFixture {
         whenever(caldavDao.getCalendars()).thenReturn(listOf(testCalendar))
         whenever(caldavDao.getAccountByUuid("acct-1")).thenReturn(testAccount)
         whenever(caldavDao.getCalendarById(seedCalendar.id)).thenReturn(seedCalendar)
+        whenever(caldavDao.getCalendarByUuid(seedCalendar.uuid!!)).thenReturn(seedCalendar)
         whenever(taskDao.watch(any())).thenReturn(MutableSharedFlow())
         whenever(tagDataDao.getTagDataForTask(any())).thenReturn(emptyList())
         whenever(appPreferences.datePickerPreferences()).thenReturn(DatePickerPreferences())
         whenever(tagDataDao.getByUuid("tag-work")).thenReturn(workTag)
+        whenever(tagDataDao.getTagByName("Work")).thenReturn(workTag)
         whenever(appPreferences.defaultAlarms()).thenReturn(emptyList())
         whenever(appPreferences.taskDefaults()).thenReturn(TaskDefaultSettings(defaultAlarms = emptyList()))
         whenever(appPreferences.isDefaultDueTimeEnabled()).thenReturn(false)
@@ -167,16 +170,21 @@ abstract class TaskEditViewModelFixture {
         remoteId: String = "",
         listId: Long? = null,
         tagUuid: String? = null,
+        title: String? = null,
         isSubtaskDraft: Boolean = false,
+        inheritParentStatus: Boolean = false,
+        createTask: suspend (remoteId: String) -> Task = { newRemoteId ->
+            NewTaskCreator(caldavDao, tagDataDao, appPreferences).create(newRemoteId, listId, tagUuid, title)
+        },
     ) = TaskEditViewModel(
         taskId = taskId,
         remoteId = remoteId,
-        listId = listId,
-        tagUuid = tagUuid,
         isSubtaskDraft = isSubtaskDraft,
+        inheritParentStatus = inheritParentStatus,
         taskDao = taskDao,
         taskSaver = taskSaver,
         caldavDao = caldavDao,
+        googleTaskDao = googleTaskDao,
         taskMover = taskMover,
         tagDao = tagDao,
         tagDataDao = tagDataDao,
@@ -191,6 +199,7 @@ abstract class TaskEditViewModelFixture {
         untitled = { NO_TITLE },
         subtaskWriter = subtaskWriter,
         refreshFlow = refreshes,
+        createTask = createTask,
     ).also { viewModel = it }
 
     @After
@@ -222,10 +231,12 @@ abstract class TaskEditViewModelFixture {
     protected suspend fun TestScope.initializeExisting(
         id: Long = 42,
         title: String = "Existing",
+        status: Int = Task.Status.NEEDS_ACTION,
+        inheritParentStatus: Boolean = false,
     ) {
-        whenever(taskDao.fetch(id)).thenReturn(Task(id = id, title = title))
+        whenever(taskDao.fetch(id)).thenReturn(Task(id = id, title = title, status = status))
         whenever(caldavDao.getTask(id)).thenReturn(null)
-        buildViewModel(taskId = id)
+        buildViewModel(taskId = id, inheritParentStatus = inheritParentStatus)
         advanceUntilIdle()
     }
 

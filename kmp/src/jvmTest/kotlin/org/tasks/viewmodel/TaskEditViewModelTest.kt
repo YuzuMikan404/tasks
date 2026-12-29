@@ -38,9 +38,10 @@ import org.tasks.data.entity.Alarm
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_GOOGLE_TASKS
 import org.tasks.data.entity.CaldavCalendar
-import org.tasks.data.entity.SYNC_TAGS
-import org.tasks.data.entity.TagData
 import org.tasks.data.entity.CaldavTask
+import org.tasks.data.entity.SYNC_TAGS
+import org.tasks.data.entity.Tag
+import org.tasks.data.entity.TagData
 import org.tasks.data.entity.Task
 import org.tasks.preferences.TaskDefaultSettings
 import org.tasks.compose.pickers.DAY_BEFORE_DUE
@@ -64,7 +65,7 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
         "title", "priority", "dueDate", "hideUntil", "completionDate", "deletionDate", "notes",
         "estimatedSeconds", "elapsedSeconds", "timerStart", "ringFlags", "recurrence", "repeatFrom",
         "calendarURI", "isCollapsed", "parent", "order", "readOnly", "modificationDate", "reminderLast",
-        "reminderDismissed",
+        "reminderDismissed", "status",
     )
     private val notMergedFields = setOf(
         "id", "creationDate", "remoteId", "transitoryData",
@@ -106,11 +107,66 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
     }
 
     @Test
+    fun newTaskComesFromTheInjectedCreator() = runTest(testDispatcher) {
+        var requested: String? = null
+
+        buildViewModel(remoteId = "new-uuid", createTask = { remoteId ->
+            requested = remoteId
+            Task(remoteId = remoteId, priority = Task.Priority.HIGH, dueDate = 1234L).apply {
+                putTransitory(CaldavTask.KEY, seedCalendar.uuid!!)
+                putTransitory(Tag.KEY, arrayListOf("Work"))
+            }
+        })
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("new-uuid", requested)
+        assertEquals("new-uuid", state.task?.remoteId)
+        assertEquals(Task.Priority.HIGH, state.task?.priority)
+        assertEquals(1234L, state.task?.dueDate)
+        assertEquals(CaldavFilter(calendar = seedCalendar, account = testAccount), state.list)
+        assertEquals(listOf(workTag), state.tags)
+        assertFalse(state.hasChanges)
+    }
+
+    @Test
+    fun theInjectedCreatorIsNotUsedForExistingTasks() = runTest(testDispatcher) {
+        createdRows[NEW_TASK_ID] = Task(id = NEW_TASK_ID, remoteId = "existing", title = "Existing")
+        whenever(caldavDao.getTask(NEW_TASK_ID)).thenReturn(null)
+
+        buildViewModel(taskId = NEW_TASK_ID, remoteId = "existing", createTask = { error("not new") })
+        advanceUntilIdle()
+
+        assertEquals("Existing", viewModel.state.value.task?.title)
+    }
+
+    @Test
     fun newTaskFromTagFilterPreFillsTag() = runTest(testDispatcher) {
         initializeNewWith(tagUuid = workTag.remoteId)
 
         val state = viewModel.state.value
         assertEquals(listOf(workTag), state.tags)
+        assertFalse(state.hasChanges)
+    }
+
+    @Test
+    fun newTaskWithATitleIsSavedWithoutFurtherEdits() = runTest(testDispatcher) {
+        buildViewModel(title = "Buy milk")
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.isNew)
+        assertEquals("Buy milk", state.task.title)
+        assertTrue(state.hasChanges)
+    }
+
+    @Test
+    fun newTaskWithABlankTitleHasNoChanges() = runTest(testDispatcher) {
+        buildViewModel(createTask = { Task(title = "", remoteId = it) })
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.isNew)
         assertFalse(state.hasChanges)
     }
 
@@ -358,6 +414,29 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
     }
 
     @Test
+    fun saveCreatesNewGoogleTaskWithoutARemoteId() = runTest(testDispatcher) {
+        val googleCalendar = CaldavCalendar(account = "g-acct", uuid = "g-cal", name = "Google")
+        val googleAccount = CaldavAccount(uuid = "g-acct", accountType = TYPE_GOOGLE_TASKS)
+        initializeNew()
+        viewModel.setList(CaldavFilter(calendar = googleCalendar, account = googleAccount))
+        advanceUntilIdle()
+
+        viewModel.setTitle("New Task")
+        viewModel.save()
+        advanceUntilIdle()
+
+        verify(googleTaskDao).insertAndShift(
+            task = check { assertEquals("New Task", it.title) },
+            caldavTask = check {
+                assertEquals("g-cal", it.calendar)
+                assertNull(it.remoteId)
+            },
+            top = eq(true),
+        )
+        verify(caldavDao, never()).insert(any(), any(), any())
+    }
+
+    @Test
     fun newTaskGoesToTheBottomWhenTheDefaultSaysSo() = runTest(testDispatcher) {
         stubTaskDefaults(addTasksToTop = false)
         initializeNew()
@@ -403,6 +482,51 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
 
         assertTrue(closed())
         verify(taskSaver, never()).save(any(), anyOrNull(), any(), any())
+    }
+
+    @Test
+    fun closingAnUnchangedTaskDoesNotWaitForASaveInFlight() = runTest(testDispatcher) {
+        val (untouched, release) = untouchedEditorBehindAParkedSave()
+        var closed = false
+        launch { untouched.closeEvents.first(); closed = true }
+
+        untouched.save()
+        advanceUntilIdle()
+
+        assertTrue(closed)
+        assertFalse(untouched.saving.value)
+        release()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun closingAnEditedTaskStillWaitsForASaveInFlight() = runTest(testDispatcher) {
+        val (edited, release) = untouchedEditorBehindAParkedSave()
+        var closed = false
+        launch { edited.closeEvents.first(); closed = true }
+        edited.setTitle("Second edit")
+
+        edited.save()
+        advanceUntilIdle()
+
+        assertFalse(closed)
+        assertTrue(edited.saving.value)
+        release()
+        advanceUntilIdle()
+        assertTrue(closed)
+    }
+
+    private suspend fun TestScope.untouchedEditorBehindAParkedSave(): Pair<TaskEditViewModel, () -> Unit> {
+        initializeExisting(id = 42, title = "Original")
+        val untouched = viewModel
+        val other = buildViewModel(taskId = 42)
+        advanceUntilIdle()
+        other.setTitle("First edit")
+        val gate = CompletableDeferred<Unit>()
+        whenever(taskSaver.save(any(), anyOrNull(), any(), any())).doSuspendableAnswer { gate.await() }
+        other.persistCurrentTask()
+        advanceUntilIdle()
+        return untouched to { gate.complete(Unit) }
     }
 
     @Test
@@ -1192,6 +1316,7 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
             parent = 1000L,
             order = 1100L,
             readOnly = true,
+            status = Task.Status.IN_PROCESS,
         )
 
         val unexercised = (mergedFields - "deletionDate").filter {
@@ -1904,6 +2029,18 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
     }
 
     @Test
+    fun aRecurrenceGivesAnUndatedTaskAnAllDayDueDateAtNoonToday() = runTest(testDispatcher) {
+        initializeNew()
+
+        viewModel.setRecurrence("FREQ=DAILY")
+        advanceUntilIdle()
+
+        val dueDate = viewModel.state.value.task.dueDate
+        assertEquals(currentTimeMillis().noon(), dueDate)
+        assertFalse(Task.hasDueTime(dueDate))
+    }
+
+    @Test
     fun aRecurrenceOnADatedTaskLeavesRemindersAlone() = runTest(testDispatcher) {
         whenever(appPreferences.defaultAlarms()).thenReturn(listOf(Alarm.whenDue(0)))
         whenever(appPreferences.isDefaultDueTimeEnabled()).thenReturn(true)
@@ -2340,7 +2477,7 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
         val closed = awaitClose()
 
         viewModel.setTitle("Edited")
-        viewModel.markComplete()
+        viewModel.toggleCompleted()
         advanceUntilIdle()
 
         verify(taskSaver).save(check { assertEquals("Edited", it.title) }, anyOrNull(), any(), any())
@@ -2349,11 +2486,26 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
     }
 
     @Test
+    fun toggleCompletedUncompletesCompletedTask() = runTest(testDispatcher) {
+        whenever(taskDao.fetch(42)).thenReturn(Task(id = 42, title = "Done", completionDate = 1_000L))
+        whenever(caldavDao.getTask(42)).thenReturn(null)
+        buildViewModel(taskId = 42)
+        advanceUntilIdle()
+        val closed = awaitClose()
+
+        viewModel.toggleCompleted()
+        advanceUntilIdle()
+
+        verify(taskCompleter).setComplete(42L, false)
+        assertTrue(closed())
+    }
+
+    @Test
     fun markCompleteCompletesRowCreatedForNewTask() = runTest(testDispatcher) {
         initializeNew()
 
         viewModel.setTitle("Created and completed")
-        viewModel.markComplete()
+        viewModel.toggleCompleted()
         advanceUntilIdle()
 
         verify(taskDao).createNew(check { assertEquals("Created and completed", it.title) })
@@ -2365,7 +2517,7 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
         initializeNew()
         val closed = awaitClose()
 
-        viewModel.markComplete()
+        viewModel.toggleCompleted()
         advanceUntilIdle()
 
         verify(taskDao, never()).createNew(any())
@@ -2380,7 +2532,7 @@ class TaskEditViewModelTest : TaskEditViewModelFixture() {
         val closed = awaitClose()
         val failures = collectSaveFailures()
 
-        viewModel.markComplete()
+        viewModel.toggleCompleted()
         advanceUntilIdle()
 
         assertFalse(closed())

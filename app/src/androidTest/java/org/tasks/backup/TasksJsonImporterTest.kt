@@ -2,11 +2,17 @@ package org.tasks.backup
 
 import com.natpryce.makeiteasy.MakeItEasy.with
 import com.todoroo.astrid.service.Upgrade_15_13
+import com.todoroo.astrid.service.Upgrade_15_14_1
+import com.todoroo.astrid.service.Upgrade_15_14_2
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.tasks.BuildConfig
+import org.tasks.caldav.VtodoCache
 import org.tasks.data.dao.CaldavDao
 import org.tasks.data.dao.TagDataDao
 import org.tasks.data.dao.TaskDao
@@ -14,12 +20,14 @@ import org.tasks.data.db.Database
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_CALDAV
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_MICROSOFT
+import org.tasks.data.entity.CaldavAccount.Companion.TYPE_OPENTASKS
 import org.tasks.data.entity.CaldavAccount.Companion.TYPE_TASKS
 import org.tasks.data.entity.CaldavCalendar
 import org.tasks.data.entity.TagData
 import org.tasks.data.entity.Task
 import org.tasks.injection.InjectingTestCase
 import org.tasks.makers.CaldavTaskMaker.CALENDAR
+import org.tasks.makers.CaldavTaskMaker.ETAG
 import org.tasks.makers.CaldavTaskMaker.OBJECT
 import org.tasks.makers.CaldavTaskMaker.REMOTE_ID
 import org.tasks.makers.CaldavTaskMaker.TASK
@@ -36,6 +44,13 @@ class TasksJsonImporterTest : InjectingTestCase() {
     @Inject lateinit var caldavDao: CaldavDao
     @Inject lateinit var tagDataDao: TagDataDao
     @Inject lateinit var database: Database
+    @Inject lateinit var vtodoCache: VtodoCache
+
+    @Before
+    @After
+    fun clearVtodoCache() {
+        runBlocking { vtodoCache.clear() }
+    }
 
     private suspend fun export(): ByteArray {
         val os = ByteArrayOutputStream()
@@ -71,6 +86,7 @@ class TasksJsonImporterTest : InjectingTestCase() {
         uuid: String,
         url: String? = "https://caldav.tasks.org/calendars/user1/tasks/",
         name: String = "Tasks",
+        ctag: String? = null,
     ) {
         caldavDao.insert(
             CaldavCalendar(
@@ -78,6 +94,7 @@ class TasksJsonImporterTest : InjectingTestCase() {
                 uuid = uuid,
                 url = url,
                 name = name,
+                ctag = ctag,
             )
         )
     }
@@ -87,6 +104,7 @@ class TasksJsonImporterTest : InjectingTestCase() {
         calendar: String,
         remoteId: String,
         obj: String = "$remoteId.ics",
+        etag: String? = null,
     ): Task {
         val task = Task(title = title)
         taskDao.createNew(task)
@@ -96,6 +114,7 @@ class TasksJsonImporterTest : InjectingTestCase() {
                 with(CALENDAR, calendar),
                 with(REMOTE_ID, remoteId),
                 with(OBJECT, obj),
+                with(ETAG, etag),
             )
         )
         return task
@@ -120,6 +139,66 @@ class TasksJsonImporterTest : InjectingTestCase() {
         assertEquals("test task", tasks[0].title)
         assertEquals(1, caldavDao.getAccounts().size)
         assertEquals(1, caldavDao.getCalendars().size)
+    }
+
+    @Test
+    fun readStatusFromVtodoInPre1515Backup() = runBlocking {
+        setupAccount("acc-1")
+        setupCalendar("acc-1", "cal-1")
+        cacheVtodo(setupTask("test task", "cal-1", "remote-1"), "cal-1", "remote-1", "IN-PROCESS")
+
+        val backup = export().withVersion(Upgrade_15_14_1.VERSION)
+        database.clearAllTables()
+        import(backup)
+
+        assertEquals(Task.Status.IN_PROCESS, taskDao.getAll().single().status)
+    }
+
+    @Test
+    fun ignoreVtodoStatusInCurrentBackup() = runBlocking {
+        setupAccount("acc-1")
+        setupCalendar("acc-1", "cal-1")
+        cacheVtodo(setupTask("test task", "cal-1", "remote-1"), "cal-1", "remote-1", "IN-PROCESS")
+
+        val backup = export()
+        database.clearAllTables()
+        import(backup)
+
+        assertEquals(Task.Status.NEEDS_ACTION, taskDao.getAll().single().status)
+    }
+
+    @Test
+    fun ignoreVtodoStatusForOpenTasksInPre1515Backup() = runBlocking {
+        setupAccount("acc-1", accountType = TYPE_OPENTASKS)
+        setupCalendar("acc-1", "cal-1")
+        cacheVtodo(setupTask("test task", "cal-1", "remote-1"), "cal-1", "remote-1", "IN-PROCESS")
+
+        val backup = export().withVersion(Upgrade_15_14_1.VERSION)
+        database.clearAllTables()
+        import(backup)
+
+        assertEquals(Task.Status.NEEDS_ACTION, taskDao.getAll().single().status)
+    }
+
+    private suspend fun cacheVtodo(task: Task, calendar: String, remoteId: String, status: String) {
+        val caldavTask = caldavDao.getTasks(task.id).single()
+        vtodoCache.putVtodo(
+            caldavDao.getCalendar(calendar)!!,
+            caldavTask,
+            listOf(
+                "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+                "PRODID:test",
+                "BEGIN:VTODO",
+                "UID:$remoteId",
+                "DTSTAMP:20260101T000000Z",
+                "SUMMARY:${task.title}",
+                "STATUS:$status",
+                "END:VTODO",
+                "END:VCALENDAR",
+                "",
+            ).joinToString("\r\n"),
+        )
     }
 
     @Test
@@ -285,5 +364,69 @@ class TasksJsonImporterTest : InjectingTestCase() {
 
         assertEquals(1, tagDataDao.getAll().size)
         assertEquals("important", tagDataDao.getAll()[0].name)
+    }
+
+    @Test
+    fun downloadTasksAgainAfterRestoringDamagedBackup() = runBlocking {
+        setupAccount("acc-1", accountType = TYPE_CALDAV)
+        setupCalendar("acc-1", "cal-1", ctag = "ctag")
+        setupTask("test task", "cal-1", "remote-1", etag = "etag")
+
+        val backup = export().withVersion(Upgrade_15_13.VERSION)
+        database.clearAllTables()
+
+        import(backup)
+
+        assertEquals(Upgrade_15_14_1.CTAG, caldavDao.getCalendars().single().ctag)
+        assertNull(caldavDao.getTasks(taskDao.getAll().single().id).single().etag)
+    }
+
+    @Test
+    fun keepSyncStateAfterRestoringRepairedBackup() = runBlocking {
+        setupAccount("acc-1", accountType = TYPE_CALDAV)
+        setupCalendar("acc-1", "cal-1", ctag = "ctag")
+        setupTask("test task", "cal-1", "remote-1", etag = "etag")
+
+        val backup = export().withVersion(Upgrade_15_14_1.VERSION)
+        database.clearAllTables()
+
+        import(backup)
+
+        assertEquals("ctag", caldavDao.getCalendars().single().ctag)
+        assertEquals("etag", caldavDao.getTasks(taskDao.getAll().single().id).single().etag)
+    }
+
+    @Test
+    fun downloadMicrosoftTasksAgainAfterRestoringDamagedBackup() = runBlocking {
+        setupAccount("acc-1", accountType = TYPE_MICROSOFT)
+        setupCalendar("acc-1", "cal-1", ctag = DELTA_TOKEN)
+        setupTask("test task", "cal-1", "remote-1", etag = "etag")
+
+        val backup = export().withVersion(Upgrade_15_14_2.VERSION - 1)
+        database.clearAllTables()
+
+        import(backup)
+
+        assertNull(caldavDao.getCalendars().single().ctag)
+        assertEquals("etag", caldavDao.getTasks(taskDao.getAll().single().id).single().etag)
+    }
+
+    @Test
+    fun keepMicrosoftSyncStateAfterRestoringRepairedBackup() = runBlocking {
+        setupAccount("acc-1", accountType = TYPE_MICROSOFT)
+        setupCalendar("acc-1", "cal-1", ctag = DELTA_TOKEN)
+        setupTask("test task", "cal-1", "remote-1", etag = "etag")
+
+        val backup = export().withVersion(Upgrade_15_14_2.VERSION)
+        database.clearAllTables()
+
+        import(backup)
+
+        assertEquals(DELTA_TOKEN, caldavDao.getCalendars().single().ctag)
+    }
+
+    companion object {
+        private const val DELTA_TOKEN =
+            "https://graph.microsoft.com/v1.0/me/todo/lists/cal-1/tasks/delta?\$deltatoken=abc"
     }
 }

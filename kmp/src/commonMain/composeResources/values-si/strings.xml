@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_create_new_task">නව කාර්යයක් සාදන්න</string>
     <string name="search">සොයන්න</string>
     <string name="filter_my_tasks">මගේ කාර්යයන්</string>
     <string name="filter_notifications">දැනුම්දීම්</string>
@@ -118,10 +119,6 @@
     <string name="discard_changes">වෙනස්කම් අහෝසිකරනවාද?</string>
     <string name="discard">අහෝසිකරන්න</string>
     <string name="delete">මකන්න</string>
-    <plurals name="list_count">
-        <item quantity="one">ලැයිස්තු %1$d</item>
-        <item quantity="other">ලැයිස්තුන් %1$d</item>
-    </plurals>
     <string name="error_adding_account">දෝෂය: %1$s</string>
     <string name="invalid_username_or_password">අවලංගු පරිශීලක නාමයක් හෝ මුරපදයකි</string>
     <string name="network_error">සම්බන්ධ වීමට නොහැකි විය</string>
@@ -129,7 +126,6 @@
     <string name="url_invalid_scheme">http(s):// වලින් ආරම්භවිය යුතුය</string>
     <string name="url_required">URL අවශ්‍යයි</string>
     <string name="username_required">පරිශීලක නාමය අවශ්‍යයි</string>
-    <string name="etesync_account_description">EteSync.com හෝ ස්වයං සත්කාරක සේවාදායකයක් සමඟ ගිණුමක් අවශ්‍ය වේ</string>
     <string name="show_advanced_settings">උසස් සැකසුම් පෙන්වන්න</string>
     <string name="whats_new">නව විශේෂාංග</string>
     <string name="version_string">%1$s වන අනුවාදය</string>
@@ -138,7 +134,6 @@
     <string name="issue_tracker">දෝෂ සෙවීම</string>
     <string name="contact_developer">සංවර්ධකයා අමතන්න</string>
     <string name="follow_reddit">r/tasks හා සම්බන්ධ වන්න</string>
-    <string name="follow_twitter">@tasks_org අනුගමනය කරන්න</string>
     <string name="source_code">ප්‍රභව කේතය</string>
     <string name="third_party_licenses">තෙවන පාර්ශවීය බලපත්‍ර</string>
     <string name="privacy_policy">රහස්‍යතා ප්‍රතිපත්තිය</string>
@@ -395,4 +390,11 @@
     <string name="mcp_tools_group_reminders">මතක් කිරීම්</string>
     <string name="mcp_copy">පිටපත් කරන්න</string>
     <string name="new_filter">නව පෙරණයක් සැකසීම</string>
+    <string name="upgrade_blurb_1">හායි! මගෙ නම ඇලෙක්ස්. Tasks.org පිටුපස සිටින ස්වාධීන සංවර්ධකයා මමයි</string>
+    <string name="upgrade_blurb_2">මම Tasks.org සඳහා පැය දහස් ගණනක් වැඩ කර ඇති අතර, මම සියලු ප්‍රභව කේත නොමිලේ මාර්ගගතව ප්‍රකාශයට පත් කරමි. මගේ කාර්යයට සහාය වීම සඳහා සමහර විශේෂාංග සඳහා දායකත්වයක් අවශ්‍ය වේ</string>
+    <string name="dialog_pane_title">සංවාදය</string>
+    <string name="above_average">සාමාන්‍යයට වඩා ඉහළින්</string>
+    <string name="expand_subtasks">උප කාර්යයන් පුළුල් කරන්න</string>
+    <string name="collapse_subtasks">උප කාර්යයන් හකුළුවන්න</string>
+    <string name="lists">ලැයිස්තු</string>
 </resources>

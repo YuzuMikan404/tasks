@@ -1,6 +1,5 @@
 package org.tasks.compose.settings
 
-import org.tasks.themes.TasksIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -24,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.tasks.compose.TasksAlertDialog
 import org.tasks.feed.BlogFeedMode
+import org.tasks.themes.TasksIcons
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.blog_feed_all
 import tasks.kmp.generated.resources.blog_feed_announcements
@@ -33,10 +33,8 @@ import tasks.kmp.generated.resources.blog_notifications
 import tasks.kmp.generated.resources.contact_developer
 import tasks.kmp.generated.resources.documentation
 import tasks.kmp.generated.resources.follow_reddit
-import tasks.kmp.generated.resources.follow_twitter
 import tasks.kmp.generated.resources.ic_octocat
 import tasks.kmp.generated.resources.ic_reddit_share_silhouette
-import tasks.kmp.generated.resources.ic_x_logo_black
 import tasks.kmp.generated.resources.issue_tracker
 import tasks.kmp.generated.resources.legal
 import tasks.kmp.generated.resources.license_summary
@@ -53,6 +51,11 @@ import tasks.kmp.generated.resources.terms_of_service
 import tasks.kmp.generated.resources.third_party_licenses
 import tasks.kmp.generated.resources.version_string
 import tasks.kmp.generated.resources.whats_new
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 @Composable
 fun HelpAndFeedbackScreen(
@@ -69,7 +72,6 @@ fun HelpAndFeedbackScreen(
     onContactDeveloper: () -> Unit,
     onSendLogs: () -> Unit,
     onReddit: () -> Unit,
-    onTwitter: () -> Unit,
     onSourceCode: () -> Unit,
     onThirdPartyLicenses: () -> Unit,
     onTermsOfService: () -> Unit,
@@ -84,6 +86,7 @@ fun HelpAndFeedbackScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
     ) {
         Spacer(modifier = Modifier.height(SettingsContentPadding))
 
@@ -179,18 +182,11 @@ fun HelpAndFeedbackScreen(
             modifier = Modifier.padding(horizontal = SettingsContentPadding),
             verticalArrangement = Arrangement.spacedBy(SettingsCardGap),
         ) {
-            SettingsItemCard(position = CardPosition.First) {
+            SettingsItemCard(position = CardPosition.Only) {
                 PreferenceRow(
                     title = stringResource(Res.string.follow_reddit),
                     iconDrawable = Res.drawable.ic_reddit_share_silhouette,
                     onClick = onReddit,
-                )
-            }
-            SettingsItemCard(position = CardPosition.Last) {
-                PreferenceRow(
-                    title = stringResource(Res.string.follow_twitter),
-                    iconDrawable = Res.drawable.ic_x_logo_black,
-                    onClick = onTwitter,
                 )
             }
         }
@@ -290,7 +286,7 @@ fun BlogFeedModeDialog(
         BlogFeedMode.ANNOUNCEMENTS to stringResource(Res.string.blog_feed_announcements),
         BlogFeedMode.ALL to stringResource(Res.string.blog_feed_all),
     )
-    AlertDialog(
+    TasksAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.blog_notifications)) },
         text = {

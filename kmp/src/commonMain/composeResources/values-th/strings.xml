@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_create_new_task">สร้างงานใหม่</string>
     <string name="search">ค้น</string>
     <string name="filter_today">วันนี้</string>
     <string name="filter_my_tasks">แผนงานตอนนี้</string>
@@ -114,9 +115,6 @@
     <string name="discard_changes">ละทิ้งการเปลี่ยนแปลงหรือไม่?</string>
     <string name="discard">ทิ้ง</string>
     <string name="delete">ลบ</string>
-    <plurals name="list_count">
-        <item quantity="other">รายการ %1$d</item>
-    </plurals>
     <string name="error_adding_account">ข้อผิดพลาด: %1$s</string>
     <string name="invalid_username_or_password">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</string>
     <string name="network_error">ไม่สามารถเชื่อมต่อได้</string>
@@ -124,7 +122,6 @@
     <string name="url_invalid_scheme">ต้องเริ่มต้นด้วย http(s)://</string>
     <string name="url_required">URL ที่ต้องการ</string>
     <string name="username_required">ต้องการชื่อผู้ใช้</string>
-    <string name="etesync_account_description">ต้องการบัญชีผู้ใช้ที่มี EteSync.com หรือเซิร์ฟเวอร์ที่โฮสต์ด้วยตนเอง</string>
     <string name="show_advanced_settings">แสดงการตั้งค่าขั้นสูง</string>
     <string name="whats_new">มีอะไรใหม่</string>
     <string name="version_string">เวอร์ชั่น %1$s</string>
@@ -133,7 +130,6 @@
     <string name="issue_tracker">ตัวติดตามปัญหา</string>
     <string name="contact_developer">ติดต่อนักพัฒนาซอฟต์แวร์</string>
     <string name="follow_reddit">เข้าร่วม r/tasks</string>
-    <string name="follow_twitter">ติดตาม@tasks_org</string>
     <string name="source_code">รหัสแหล่งที่มา</string>
     <string name="third_party_licenses">ใบอนุญาตบุคคลที่สาม</string>
     <string name="privacy_policy">นโยบายความเป็นส่วนตัว</string>
@@ -359,4 +355,11 @@
     <string name="new_filter">สร้างตัวกรองข้อมูลใหม่</string>
     <string name="ok">ตกลง</string>
     <string name="cancel">ยกเลิก</string>
+    <string name="upgrade_blurb_1">สวัสดี! ฉันชื่ออเล็กซ์ ฉันเป็นนักพัฒนาอิสระที่อยู่เบื้องหลัง Tasks.org</string>
+    <string name="upgrade_blurb_2">ฉันใช้เวลาหลายพันชั่วโมงในการทํางานกับ Tasks.org และฉันเผยแพร่ซอร์สโค้ดทั้งหมดออนไลน์ฟรี เพื่อสนับสนุนงานของฉันคุณสมบัติบางอย่างต้องมีการสมัครสมาชิก</string>
+    <string name="dialog_pane_title">กล่องโต้ตอบ</string>
+    <string name="above_average">สูงกว่าค่าเฉลี่ย</string>
+    <string name="expand_subtasks">ขยายงานย่อย</string>
+    <string name="collapse_subtasks">ยุบงานย่อย</string>
+    <string name="lists">รายการ</string>
 </resources>

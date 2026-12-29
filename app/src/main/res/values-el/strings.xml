@@ -6,12 +6,7 @@
     <string name="backup_BAc_export">Δημιουργία backup</string>
     <string name="export_toast">Αποθηκεύση ασφαλείας %1$s στο %2$s.</string>
     <string name="import_summary_title">Επαναφορά σύνοψης</string>
-    <string name="import_summary_message">Αρχείο %1$s περιέχεται %2$s.
-\n
-\n %3$s καταχωρήθηκε,
-\n %4$s υπάρχει ήδη
-\n %5$s έχει σφάλματα
-\n</string>
+    <string name="import_summary_message">Αρχείο %1$s περιέχεται %2$s.\n\n %3$s καταχωρήθηκε,\n %4$s υπάρχει ήδη\n %5$s έχει σφάλματα</string>
     <string name="import_progress_read">Ανάγνωση εργασίας %d…</string>
     <string name="read_permission_label">Άδεια εργασιών</string>
     <string name="DLG_hour_minutes">Ώρα (ώρες : λεπτά)</string>
@@ -26,7 +21,6 @@
     <string name="SSD_sort_due">Με βάση την ημερομηνία λήξης</string>
     <string name="SSD_sort_importance">Κατά προτεραιότητα</string>
     <string name="SSD_sort_modified">Με βάση τελευταία τροποποίηση</string>
-    <string name="FLA_search_filter">Ταιριάζουν \'%s\'</string>
     <string name="TEA_title_hint">Όνομα καθήκοντος</string>
     <string name="TEA_importance_label">Προτεραιότητα</string>
     <string name="no_date">Χωρίς ημερομηνία</string>
@@ -93,7 +87,7 @@
     <string name="astrid_sort_order">Μη αυτόματη ταξινόμηση Astrid</string>
     <string name="SSD_sort_my_order">Η παραγγελία μου</string>
     <string name="action_call">Καλέστε</string>
-    <string name="TLA_no_items">Δεν υπάρχουν καθήκοντα.</string>
+    <string name="TLA_no_items">Δεν υπάρχουν εργασίες εδώ.</string>
     <string name="cancel">Ακύρωση</string>
     <string name="ok">OK</string>
     <string name="display_name">Εμφανιζόμενο όνομα</string>
@@ -133,10 +127,6 @@
     <string name="ring_nonstop">Ασταμάτητο χτύπημα</string>
     <string name="snooze_all">Αναβολή όλων</string>
     <string name="repeat_option_custom">Προσαρμογή…</string>
-    <plurals name="task_count">
-        <item quantity="one">%d εργασία</item>
-        <item quantity="other">%d εργασίες</item>
-    </plurals>
     <plurals name="repeat_times">
         <item quantity="one">ώρα</item>
         <item quantity="other">ώρες</item>
@@ -210,8 +200,6 @@
     <string name="tasker_create_task">Δημιουργία εργασίας</string>
     <string name="tasker_list_notification">Ειδοποίηση λίστας</string>
     <string name="help">Βοήθεια</string>
-    <string name="subscription">Συνδρομή εφαρμογής</string>
-    <string name="refresh_purchases">Ανανέωση συναλλαγών</string>
     <string name="pro_dashclock_extension">Επέκταση ρολογιού ταμπλό</string>
     <string name="logout">Αποσύνδεση</string>
     <string name="delete_tasks_warning">%s θα διαγραφεί. Αυτό δεν γίνεται να αναιρεθεί!</string>
@@ -240,9 +228,6 @@
     <string name="banner_app_updated_description">Η Tasks μόλις ενημερώθηκε στο %s. Θα θέλατε να δείτε της σημειώσεις έκδοσης;</string>
     <string name="whats_new">Τι καινούργιο υπάρχει</string>
     <string name="invalid_backup_file">Μη έγκυρο αρχείο αντιγράφου ασφαλείας</string>
-    <string name="expand_subtasks">Άνοιγμα υποεργασιών</string>
-    <string name="collapse_subtasks">Κλείσιμο υποεργασιών</string>
-    <string name="choose_synchronization_service">Επιλογή πλατφόρμας</string>
     <string name="caldav_selection_description">Συγχρονισμός βασισμένος σε ανοιχτά πρότυπα διαδικτύου</string>
     <string name="etesync_selection_description">Κρυπτογραφημένος συγχρονισμός από άκρο σε άκρο</string>
     <string name="decsync_selection_description">Συγχρονισμός βάσει αρχείων</string>
@@ -251,8 +236,6 @@
     <string name="preferences_advanced">Συνθέτες</string>
     <string name="documentation">Έγγραφα</string>
     <string name="color_wheel">Τροχός χρωμάτων</string>
-    <string name="upgrade_blurb_1">Γεια! Με λένε Άλεξ. Είμαι ο ανεξάρτητος προγραμματιστής πίσω από την εφαρμογή Tasks</string>
-    <string name="upgrade_blurb_2">Έχω ξοδέψει χιλιάδες ώρες δουλεύοντας στο Tasks, και δημοσιεύω όλο τον πηγαίο κώδικα στο διαδίκτυο δωρεάν. Για να υποστηρίξω τη δουλειά μου, κάποια χαρακτηριστικά χρειάζονται συνδρομή</string>
     <string name="back">Πίσω</string>
     <string name="chips">Τσιπς</string>
     <string name="chip_appearance">Εμφάνιση τσιπ</string>
@@ -299,7 +282,6 @@
     <string name="sort_modified_group">Τροποποιήθηκε %s</string>
     <string name="sort_completion_group">Ολοκλήρωση %s</string>
     <string name="local_lists">Τοπικές λίστες</string>
-    <string name="lists">Λίστες</string>
     <string name="reset_sort_order">Επαναφορά σειράς ταξινόμησης</string>
     <string name="permission_read_tasks">Πλήρης πρόσβαση στη βάση δεδομένων του Tasks</string>
     <string name="automatic_backups">Αυτόματα αντίγραφα ασφαλείας</string>
@@ -319,31 +301,19 @@
     <string name="custom_filter_is_subtask">Είναι υποεργασία</string>
     <string name="custom_filter_has_reminder">Περιλαμβάνει υπενθύμιση</string>
     <string name="your_subscription_expired">Η συνδρομή σας έχει λήξει. Γίνετε συνδρομητής τώρα για να συνεχίσετε την υπηρεσία.</string>
-    <string name="no_google_play_subscription">Δεν βρέθηκε κατάλληλη συνδρομή στο Google Play</string>
     <string name="price_per_month_with_currency">%s/μήνα</string>
     <string name="price_per_year_with_currency">%s/χρόνο</string>
-    <string name="current_subscription">Τρέχουσα συνδρομή: %s</string>
     <string name="support">Υποστήριξη</string>
     <string name="open_source">Ανοιχτός κώδικας</string>
     <string name="privacy">Ιδιωτικότητα</string>
     <string name="authorization_cancelled">Η εξουσιοδότηση ακυρώθηκε</string>
-    <string name="github_sponsors">Χορηγοί GitHub</string>
     <string name="sign_in_with_google">Συνδεθείτε μέσω Google</string>
     <string name="authentication_required">Απαιτείται πιστοποίηση ταυτότητας</string>
-    <string name="github_sponsor">Σπόνσορας</string>
     <string name="migrating_tasks">Εργασίες μετακίνησης</string>
     <string name="migrate_count">Μετακίνηση %s στο Tasks.org</string>
-    <string name="above_average">Άνω του μέσου όρου</string>
-    <string name="save_percent">Αποθήκευση %d%%</string>
     <string name="app_password">Κωδικός εφαρμογής</string>
-    <string name="app_passwords_more_info">Συγχρονίστε τις εργασίες και τα ημερολόγια σας με εφαρμογές ηλεκτρονικών υπολογιστών και κινητών συσκευών τρίτων. Πατήστε εδώ για περισσότερες πληροφορίες</string>
     <string name="copied_to_clipboard">%s αντιγράφηκε στο πρόχειρο</string>
     <string name="tasks_org_account_required">Χρειάζεται λογαριασμός Tasks.org</string>
-    <string name="pro_free_trial">Οι νέοι συνδρομητές λαμβάνουν δωρεάν δοκιμή 7 ημερών. Ακυρώστε ανά πάσα στιγμή</string>
-    <string name="upgrade_more_customization">Περισσότερη προσαρμογή</string>
-    <string name="upgrade_more_customization_description">Ξεκλειδώστε όλα τα θέματα, χρώματα και εικονίδια</string>
-    <string name="upgrade_tasks_org_account_description">Συγχρονίστε με το Tasks.org και συνεργαστείτε με άλλους χρήστες</string>
-    <string name="upgrade_open_source_description">Η συνδρομή σας υποστηρίζει τη συνεχή ανάπτυξη</string>
     <string name="completed">Ολοκληρώθηκε</string>
     <string name="snackbar_task_completed">Η εργασία ολοκληρώθηκε</string>
     <string name="snackbar_tasks_completed">%d ολοκληρωμένες εργασίες</string>
@@ -352,8 +322,6 @@
     <string name="hint_customize_edit_body">Μπορείτε να προσαρμόσετε αυτή την οθόνη αναδιατάσσοντας ή αφαιρώντας πεδία</string>
     <string name="enable_alarms">Ενημερωθείτε την κατάλληλη στιγμή</string>
     <string name="enable_alarms_description">Για να βεβαιωθείτε ότι θα ειδοποιηθείτε την κατάλληλη στιγμή, παραχωρήστε άδεια δημιουργίας υπενθυμίσεων και ειδοποιήσεων στις Ρυθμίσεις</string>
-    <string name="cost_money">Κόστος: $</string>
-    <string name="cost_more_money">Κόστος: $$$</string>
     <string name="multiline_title">Επιτρέψτε τους τίτλους πολλαπλών γραμμών</string>
     <string name="multiline_title_on">Πατήστε το πλήκτρο Enter για να προσθέσετε διακοπές γραμμής</string>
     <string name="multiline_title_off">Πατήστε Τέλος για να αποθηκεύσετε την εργασία</string>
@@ -409,4 +377,9 @@
     <string name="widget_due_date_below_title">Κάτω από τον τίτλο</string>
     <string name="widget_due_date_hidden">Κρυμμένο</string>
     <string name="clear_completed_tasks_confirmation">Διαγραφή ολοκληρωμένων εργασιών;</string>
+    <string name="import_failed">Αποτυχία εισαγωγής</string>
+    <string name="import_failed_message">Αδυναμία ανάγνωσης του αρχείου backup</string>
+    <string name="write_permission_label">Επεξεργαστείτε τις εργασίες</string>
+    <string name="sort_options">Επιλογές ταξινόμησης</string>
+    <string name="banner_subscription_required_body">Πληρώστε όσο θέλετε για να αποκτήσετε πρόσβαση στον συγχρονισμό του %s.</string>
 </resources>

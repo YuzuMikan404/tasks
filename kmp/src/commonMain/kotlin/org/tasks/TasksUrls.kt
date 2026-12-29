@@ -4,9 +4,9 @@ object TasksUrls {
     const val CHANGELOG = "https://tasks.org/changelog"
     const val DOCUMENTATION = "https://tasks.org/"
     const val NOTIFICATIONS = "https://tasks.org/notifications"
+    const val PERSISTENT_NOTIFICATIONS = "https://tasks.org/docs/notifications#persistent-notifications"
     const val ISSUE_TRACKER = "https://github.com/tasks/tasks/issues"
     const val REDDIT = "https://reddit.com/r/tasks"
-    const val TWITTER = "https://x.com/tasks_org"
     const val SOURCE_CODE = "https://tasks.org/source"
     const val PEBBLE_LISTING = "https://apps.repebble.com/13e39c547aee442eb19a4755"
     const val CONTENT_PROVIDER =
@@ -27,4 +27,5 @@ object TasksUrls {
     const val SUPPORT_EMAIL = "support@tasks.org"
     const val GOOGLE_PLAY_LISTING = "https://play.google.com/store/apps/details?id=org.tasks"
     const val GOOGLE_PLAY_SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions"
+    const val APP_STORE_SUBSCRIPTIONS = "https://apps.apple.com/account/subscriptions"
 }

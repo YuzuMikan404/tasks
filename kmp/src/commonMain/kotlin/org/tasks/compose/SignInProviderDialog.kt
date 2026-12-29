@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +26,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.tasks.auth.OAuthProvider
 import tasks.kmp.generated.resources.Res
 import tasks.kmp.generated.resources.cancel
 import tasks.kmp.generated.resources.help
@@ -34,10 +38,10 @@ import tasks.kmp.generated.resources.sign_in_with_apple
 import tasks.kmp.generated.resources.sign_in_with_github
 import tasks.kmp.generated.resources.sign_in_with_google
 
-enum class SignInProvider {
-    GOOGLE,
-    GITHUB,
-    APPLE,
+enum class SignInProvider(val oauthProvider: OAuthProvider) {
+    GOOGLE(OAuthProvider.GOOGLE),
+    GITHUB(OAuthProvider.GITHUB),
+    APPLE(OAuthProvider.APPLE),
 }
 
 val DEFAULT_SIGN_IN_PROVIDERS = listOf(SignInProvider.GOOGLE, SignInProvider.APPLE, SignInProvider.GITHUB)
@@ -101,6 +105,43 @@ fun SignInProviderDialog(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun SignInProviderButton(
+    provider: SignInProvider,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val (title, icon, tint) = when (provider) {
+        SignInProvider.GOOGLE -> Triple(Res.string.sign_in_with_google, Res.drawable.ic_google, null)
+        SignInProvider.APPLE -> Triple(
+            Res.string.sign_in_with_apple,
+            Res.drawable.ic_apple,
+            MaterialTheme.colorScheme.onSurface,
+        )
+        SignInProvider.GITHUB -> Triple(
+            Res.string.sign_in_with_github,
+            Res.drawable.ic_octocat,
+            MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = tint ?: Color.Unspecified,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(
+            text = stringResource(title),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

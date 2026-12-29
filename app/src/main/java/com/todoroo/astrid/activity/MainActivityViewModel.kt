@@ -8,22 +8,24 @@ import com.todoroo.astrid.activity.MainActivity.Companion.LOAD_FILTER
 import com.todoroo.astrid.activity.MainActivity.Companion.OPEN_FILTER
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.tasks.R
 import org.tasks.analytics.Firebase
 import org.tasks.caldav.TasksAccountDataRepository
+import org.tasks.data.NewListAccounts
 import org.tasks.data.dao.CaldavDao
 import org.tasks.data.entity.CaldavAccount
 import org.tasks.data.entity.Task
-import org.tasks.data.getOrCreateLocalAccount
+import org.tasks.data.getOrCreateAccountForNewList
 import org.tasks.filters.Filter
 import org.tasks.filters.SearchFilter
 import org.tasks.preferences.DefaultFilterProvider
@@ -31,7 +33,6 @@ import org.tasks.preferences.TasksPreferences
 import org.tasks.viewmodel.OnboardingRouting
 import org.tasks.viewmodel.OnboardingState
 import org.tasks.viewmodel.DrawerViewModel
-import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,7 +45,8 @@ class MainActivityViewModel @Inject constructor(
     private val firebase: Firebase,
     private val tasksPreferences: TasksPreferences,
     val drawerViewModel: DrawerViewModel,
-) : ViewModel() {
+    newListAccounts: NewListAccounts,
+) : ViewModel(), NewListAccounts by newListAccounts {
 
     data class State(
         val filter: Filter,
@@ -62,6 +64,34 @@ class MainActivityViewModel @Inject constructor(
         )
     )
     val state = _state.asStateFlow()
+
+    private val _editorBackEnabled = MutableStateFlow(true)
+    val editorBackEnabled = _editorBackEnabled.asStateFlow()
+
+    fun setEditorBackEnabled(enabled: Boolean) {
+        _editorBackEnabled.value = enabled
+    }
+
+    private val _openBoard = Channel<Unit>(Channel.CONFLATED)
+    val openBoard = _openBoard.receiveAsFlow()
+
+    fun openBoard() {
+        _openBoard.trySend(Unit)
+    }
+
+    private val _openSettings = Channel<Unit>(Channel.CONFLATED)
+    val openSettings = _openSettings.receiveAsFlow()
+
+    fun openSettings() {
+        _openSettings.trySend(Unit)
+    }
+
+    private val _openSearch = Channel<Unit>(Channel.CONFLATED)
+    val openSearch = _openSearch.receiveAsFlow()
+
+    fun openSearch() {
+        _openSearch.trySend(Unit)
+    }
 
     companion object {
         private const val EXTRA_TASK = "extra_task"
@@ -141,21 +171,6 @@ class MainActivityViewModel @Inject constructor(
         _state.update { it.copy(task = task) }
     }
 
-    suspend fun getAccount(id: Long) = caldavDao.getAccount(id)
-
-    suspend fun getOrCreateLocalAccount(): CaldavAccount = caldavDao.getOrCreateLocalAccount()
-
-    suspend fun isTasksGuest(): Boolean =
-        try {
-            val response = accountDataRepository.getAccountResponse()
-                ?: accountDataRepository.fetchAndCache()
-            response?.guest ?: false
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to check guest status")
-            false
-        }
-
-    fun openLastViewedFilter() = viewModelScope.launch {
-        setFilter(defaultFilterProvider.getLastViewedFilter())
-    }
+    suspend fun accountForNewList(): CaldavAccount =
+        caldavDao.getOrCreateAccountForNewList(accountDataRepository)
 }

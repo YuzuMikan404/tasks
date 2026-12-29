@@ -18,6 +18,7 @@ import okio.Path.Companion.toPath
 import org.mockito.Mockito.mock
 import org.tasks.TestUtilities
 import org.tasks.data.db.Database
+import org.tasks.data.db.setBundledDriver
 import org.tasks.jobs.WorkManager
 import org.tasks.location.LocationManager
 import org.tasks.location.MockLocationManager
@@ -25,6 +26,7 @@ import org.tasks.preferences.PermissionChecker
 import org.tasks.preferences.PermissivePermissionChecker
 import org.tasks.preferences.Preferences
 import org.tasks.preferences.TasksPreferences
+import org.tasks.service.UpgradeState
 import javax.inject.Singleton
 import androidx.datastore.preferences.core.Preferences as DataStorePreferences
 
@@ -41,7 +43,7 @@ class TestModule {
             .inMemoryDatabaseBuilder(context, Database::class.java)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .addCallback(Database.CALLBACK)
-            .setDriver()
+            .setBundledDriver()
             .build()
 
     @Provides
@@ -63,6 +65,10 @@ class TestModule {
 
     @Provides
     fun getWorkManager(): WorkManager = mock(WorkManager::class.java)
+
+    @Provides
+    @Singleton
+    fun getUpgradeState(): UpgradeState = UpgradeState().apply { ready() }
 
     @Singleton
     @Provides

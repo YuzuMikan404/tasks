@@ -1,12 +1,13 @@
 package org.tasks.caldav
 
+import at.bitfire.dav4jvm.StringReader
 import at.bitfire.dav4jvm.XmlUtils
 import at.bitfire.dav4jvm.ktor.ResponseParser
 import at.bitfire.dav4jvm.ktor.resolve
 import io.ktor.http.Url
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.Test
 
 class CaldavUrlTest {
     @Test
@@ -50,6 +51,18 @@ class CaldavUrlTest {
     }
 
     @Test
+    fun `escapes a bare percent sign`() {
+        assertEquals(
+            "https://example.com/100%25/",
+            "https://example.com/100%/".canonicalUrl(),
+        )
+        assertEquals(
+            "https://example.com/100%25/",
+            "https://example.com/100%25/".canonicalUrl(),
+        )
+    }
+
+    @Test
     fun `drops the default port`() {
         assertEquals("https://example.com/dav/", "https://example.com:443/dav/".canonicalUrl())
         assertEquals("https://example.com:8443/dav/", "https://example.com:8443/dav/".canonicalUrl())
@@ -66,8 +79,6 @@ class CaldavUrlTest {
     fun `leaves an unparseable string alone`() {
         assertEquals("https://example.com:port/", "https://example.com:port/".canonicalUrl())
         assertNull("https://example.com:port/".canonicalUrlOrNull())
-        assertEquals("https://example.com/100%/", "https://example.com/100%/".canonicalUrl())
-        assertNull("https://example.com/100%/".canonicalUrlOrNull())
     }
 
     @Test
@@ -78,19 +89,23 @@ class CaldavUrlTest {
     }
 
     @Test
-    fun `matches what dav4jvm produces for a multistatus href`() {
+    fun `canonicalizes what dav4jvm produces for a multistatus href`() {
         val location = Url("https://Example.com/dav/calendars/user/foo%40example.com/")
-        val parser = XmlUtils.newReader(
-            """
-            <d:response xmlns:d="DAV:">
-                <d:href>/dav/calendars/user/foo%40example.com/abc/</d:href>
-                <d:propstat><d:prop/><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
-            </d:response>
-            """.trimIndent()
-        ).apply { nextTag() }
+        val parser = XmlUtils.newPullParser().apply {
+            setInput(
+                StringReader(
+                    """
+                    <d:response xmlns:d="DAV:">
+                        <d:href>/dav/calendars/user/foo%40example.com/abc/</d:href>
+                        <d:propstat><d:prop/><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+                    </d:response>
+                    """.trimIndent()
+                )
+            )
+            nextTag()
+        }
         val href = ResponseParser(location.canonical()).parseResponse(parser)!!.response.href
 
-        assertEquals(href.toString(), location.resolve("abc/")!!.canonical().toString())
-        assertEquals(href.toString(), href.canonical().toString())
+        assertEquals(location.resolve("abc/")!!.canonical().toString(), href.canonical().toString())
     }
 }
