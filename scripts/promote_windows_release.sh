@@ -20,7 +20,8 @@ source "$script_dir/release_manifest.sh"
   echo "Invalid VERSION: $VERSION"; exit 1; }
 [[ "$GITHUB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || {
   echo "Invalid GITHUB_REPOSITORY: $GITHUB_REPOSITORY"; exit 1; }
-tag="windows-v$VERSION"
+tag="$(release_tag "$VERSION")"
+legacy_tag="windows-v$VERSION"
 title="Tasks.org Desktop $VERSION"
 
 # Print the release object for $tag (draft or published), or nothing.
@@ -36,7 +37,8 @@ find_release() {
     cat /tmp/gh-release.err >&2
     return 1
   fi
-  all="$(jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]' <<< "$raw")"
+  all="$(jq -s --arg tag "$tag" --arg legacy "$legacy_tag" \
+    '[.[][] | select(.tag_name == $tag or .tag_name == $legacy)]' <<< "$raw")"
   # Prefer the published release; extra drafts with the same tag are
   # deleted by the caller path that recreates stale drafts. More than
   # one published release for a tag is ambiguous and must stop.
@@ -140,7 +142,7 @@ if [ "${1:-}" = "--normalize-only" ]; then
   else
     echo "Could not read latest release:"; cat /tmp/gh-latest.err; exit 1
   fi
-  latest_version="${latest_tag#windows-v}"
+  latest_version="${latest_tag#windows-v}"; latest_version="${latest_version#v}"
   make_latest=false
   if [ -z "$latest_tag" ] || [ "$latest_tag" = "$tag" ] ||
      [ "$(printf '%s\n%s\n' "$latest_version" "$VERSION" | sort -V | tail -1)" = "$VERSION" ]; then
