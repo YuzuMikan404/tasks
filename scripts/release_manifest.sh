@@ -11,6 +11,22 @@ release_package_version() {
   esac
 }
 
+# Release tag for a version. Tags were windows-v<version> while the fork
+# was Windows-only; the release is cross-platform, so tags become
+# v<version> from 15.18. 15.17 keeps the old tag because the 15.16
+# updater only understands windows-v; 15.17 ships an updater that reads
+# both, so 15.18 can switch without breaking auto-update.
+release_tag() {
+  local version="$1" major minor
+  major="${version%%.*}"
+  minor="${version#*.}"; minor="${minor%%.*}"
+  if [ "$major" -gt 15 ] || { [ "$major" -eq 15 ] && [ "$minor" -ge 18 ]; }; then
+    printf 'v%s\n' "$version"
+  else
+    printf 'windows-v%s\n' "$version"
+  fi
+}
+
 # The 15 packages of a complete release, one per line, without checksums.
 release_packages() {
   local version="$1" pv
