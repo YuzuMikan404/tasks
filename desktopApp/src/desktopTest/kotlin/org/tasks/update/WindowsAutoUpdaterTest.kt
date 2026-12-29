@@ -33,6 +33,15 @@ class WindowsAutoUpdaterTest {
     }
 
     @Test
+    @Test
+    fun parseVersionFromTagAcceptsAnyPrefix() {
+        assertEquals("15.16", parseVersionFromTag("windows-v15.16"))
+        assertEquals("15.18", parseVersionFromTag("v15.18"))
+        assertEquals("15.18.1", parseVersionFromTag("desktop-15.18.1"))
+        assertNull(parseVersionFromTag("nightly"))
+    }
+
+    @Test
     fun installerAssetNameMatchesPublishedAssets() {
         assertEquals(
             "tasks-org-windows-x64-15.16.msi",
