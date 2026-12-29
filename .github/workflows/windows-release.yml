@@ -132,8 +132,9 @@ jobs:
           Copy-Item $msi.FullName $releaseMsi
 
           $hash = (Get-FileHash $releaseMsi -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $([System.IO.Path]::GetFileName($releaseMsi))" |
-            Set-Content "$releaseMsi.sha256"
+          [System.IO.File]::WriteAllText(
+            "$releaseMsi.sha256",
+            "$hash  $([System.IO.Path]::GetFileName($releaseMsi))`n")
 
           "msi=$releaseMsi" >> $env:GITHUB_OUTPUT
           "sha256=$releaseMsi.sha256" >> $env:GITHUB_OUTPUT
